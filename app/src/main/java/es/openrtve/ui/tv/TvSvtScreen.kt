@@ -58,16 +58,17 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirstTick: Int = 0, openRequest: String? = null, onOpenHandled: () -> Unit = {}) {
     val context = LocalContext.current
-    val api = remember(container) { SvtApi(container.mediaHttpClient) }
+    val api = container.svtApi
     val resolver = remember(container) { SvtStreamResolver(container.mediaHttpClient) }
     val store = container.svtStore
     // Primero la copia guardada (sale al momento); luego la lista actual de SVT la sustituye.
-    val saved by produceSvtPrograms(context)
+    val saved by produceSvtPrograms(context, container)
     var fresh by remember { mutableStateOf<List<SvtProgram>?>(null) }
     var svtState by remember { mutableStateOf(SvtState()) }
     LaunchedEffect(Unit) {
         svtState = store.read()
         fresh = withContext(Dispatchers.IO) { runCatching { api.programs() }.getOrNull()?.takeIf { it.isNotEmpty() } }
+        fresh?.let { list -> withContext(Dispatchers.IO) { container.svtProgramList.write(list) } }
     }
     // Los programas que SVT trae de nuevo se anclan delante, como las novedades de RTVE.
     LaunchedEffect(fresh) {
@@ -156,9 +157,13 @@ fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirst
 }
 
 @Composable
-internal fun produceSvtPrograms(context: Context) = produceState(emptyList<SvtProgram>()) {
+internal fun produceSvtPrograms(context: Context, container: AppContainer, version: Int = 0) = produceState(emptyList<SvtProgram>(), version) {
     value = withContext(Dispatchers.IO) {
-        runCatching { context.assets.open("svt_barn.json").bufferedReader().use { SvtBarn.parse(it.readText()) } }.getOrDefault(emptyList())
+        val bundled = runCatching { context.assets.open("svt_barn.json").bufferedReader().use { SvtBarn.parse(it.readText()) } }.getOrDefault(emptyList())
+        // Con la lista que dio el servidor la última vez se suman los programas nuevos (sin episodios guardados).
+        val bySlug = bundled.associateBy { it.slug }
+        val latest = container.svtProgramList.read().map { p -> bySlug[p.slug] ?: p }
+        (latest + bundled).distinctBy { it.slug }
     }
 }
 

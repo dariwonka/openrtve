@@ -44,6 +44,7 @@ import es.openrtve.ui.Tab
 import es.openrtve.ui.rememberCatalogActions
 import es.openrtve.ui.text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Raíz de la app: una barra superior fija (Series, Películas y Ajustes)
@@ -72,7 +73,18 @@ fun TvApp(container: AppContainer) {
     var section by rememberSaveable { mutableStateOf(ClanSection.SERIES) }
     // Programa de SVT elegido en el buscador, pendiente de abrirse en su pantalla.
     var svtOpenRequest by remember { mutableStateOf<String?>(null) }
-    val svtPrograms by produceSvtPrograms(context)
+    var svtListVersion by remember { mutableIntStateOf(0) }
+    val svtPrograms by produceSvtPrograms(context, container, svtListVersion)
+    // Al abrir la app se renueva la lista de programas de SVT (como mucho cada 6 horas) para que el buscador la tenga al día.
+    LaunchedEffect(Unit) {
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val list = container.svtProgramList
+            if (System.currentTimeMillis() - list.savedAt < es.openrtve.ui.SYNC_FRESH_MS) return@withContext
+            val fresh = runCatching { container.svtApi.programs() }.getOrNull().orEmpty()
+            if (fresh.isNotEmpty()) list.write(fresh)
+        }
+        svtListVersion++
+    }
     // El desplazamiento de cada lista y la serie abierta sobreviven a entrar en una serie y volver.
     val seriesGrid = rememberLazyGridState()
     val moviesGrid = rememberLazyGridState()

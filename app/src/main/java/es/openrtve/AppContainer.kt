@@ -53,6 +53,9 @@ class AppContainer(private val context: Context) {
     val boingDurations = es.openrtve.boing.BoingDurations(context.filesDir.resolve("boing-durations.json"))
     /** La lista de capítulos que se está viendo: de ella sale el siguiente al acabar uno. */
     val playQueue = es.openrtve.playback.PlayQueue()
+    /** Un solo cliente de SVT para toda la app: comparte la caché de listas. */
+    val svtApi by lazy { es.openrtve.svt.SvtApi(mediaHttpClient) }
+    val svtProgramList = es.openrtve.svt.SvtProgramList(context.filesDir.resolve("svt-programs.json"))
     val svtStore = es.openrtve.svt.SvtStateStore(context.filesDir.resolve("svt-state.json"))
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
     /** Lo que se ve se ancla y sube al principio de su lista (ver [es.openrtve.ui.withWatched]). */
