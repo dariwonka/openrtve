@@ -55,6 +55,7 @@ import es.openrtve.data.CatalogRepository
 import es.openrtve.domain.CatalogItem
 import es.openrtve.domain.RowLayout
 import es.openrtve.ui.RootReselectionEffect
+import es.openrtve.ui.SearchUiState
 import es.openrtve.ui.catalogEntryOf
 import es.openrtve.ui.rememberSearchScreen
 import es.openrtve.ui.text
@@ -68,6 +69,9 @@ import es.openrtve.ui.text
 fun TvSearchScreen(
     repository: CatalogRepository,
     onOpenItem: (CatalogItem) -> Unit,
+    /** Títulos de Series y Películas (RTVE y Boing) y programas de SVT: se buscan también aquí, sin red. */
+    localTitles: List<CatalogItem> = emptyList(),
+    svtTitles: List<CatalogItem> = emptyList(),
     knownIds: Set<String>,
     pinnedIds: Set<String>,
     onAdd: (CatalogItem) -> Unit,
@@ -90,7 +94,15 @@ fun TvSearchScreen(
     val results = state.results
     val searchError = state.searchError
     // Una serie solo enseña su título; un vídeo conserva debajo el nombre de su serie.
-    val found = remember(results) { results?.let { it.programs.map { program -> program.copy(subtitle = null) } + it.videos.filter { v -> v.durationMs?.let { ms -> ms >= es.openrtve.ui.EPISODE_MIN_MS } != false} }.orEmpty().distinctBy { it.kind to it.id } }
+    val remote = remember(results) { results?.let { it.programs.map { program -> program.copy(subtitle = null) } + it.videos.filter { v -> v.durationMs?.let { ms -> ms >= es.openrtve.ui.EPISODE_MIN_MS } != false} }.orEmpty() }
+    // Primero lo que ya está en las tres pestañas (Series, Películas, SVT Barn) y después lo que encuentra RTVE.
+    val query = state.query
+    val local = remember(query, localTitles, svtTitles) {
+        val needle = query.searchKey()
+        if (needle.length < SearchUiState.MIN_QUERY_LENGTH) emptyList()
+        else (localTitles + svtTitles).filter { it.title.searchKey().contains(needle) }
+    }
+    val found = remember(local, remote) { (local + remote).distinctBy { it.id } }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)
     ProvideTvCenteredScroll {
         LazyVerticalGrid(
@@ -112,8 +124,8 @@ fun TvSearchScreen(
             }
             when {
                 !state.isTextSearch -> fullWidth("status") { TvInlineMessage(stringResource(R.string.search_min_length), StatusPadding) }
-                searchError != null -> fullWidth("status") { TvInlineMessage(searchError.text(context), StatusPadding, { viewModel.retrySearch() }) }
-                results == null -> fullWidth("status") { TvInlineMessage(stringResource(R.string.state_loading), StatusPadding) }
+                found.isEmpty() && searchError != null -> fullWidth("status") { TvInlineMessage(searchError.text(context), StatusPadding, { viewModel.retrySearch() }) }
+                found.isEmpty() && results == null -> fullWidth("status") { TvInlineMessage(stringResource(R.string.state_loading), StatusPadding) }
                 found.isEmpty() -> fullWidth("status") { TvInlineMessage(stringResource(R.string.search_empty), StatusPadding) }
                 else -> {
                     itemsIndexed(found, key = { _, it -> "${it.kind}-${it.id}" }, contentType = { _, _ -> "title" }) { index, item ->
@@ -124,7 +136,9 @@ fun TvSearchScreen(
                             favorite = entryId != null && entryId in pinnedIds,
                         )
                     }
-                    if (results.hasMoreVideos) {
+                    if (results == null && searchError == null) {
+                        fullWidth("more") { TvInlineMessage(stringResource(R.string.state_loading), StatusPadding) }
+                    } else if (results != null && results.hasMoreVideos) {
                         fullWidth("more") {
                             LaunchedEffect(results.videosPage) { viewModel.loadMoreVideos() }
                             TvInlineMessage(stringResource(R.string.state_loading), StatusPadding)
@@ -177,6 +191,10 @@ private fun SearchMenus(
         )
     }
 }
+
+/** Texto sin mayúsculas ni tildes, para comparar lo escrito con los títulos. */
+private fun String.searchKey(): String =
+    java.text.Normalizer.normalize(trim().lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
 private fun LazyGridScope.fullWidth(key: String, content: @Composable () -> Unit) {
     item(key = key, contentType = key, span = { GridItemSpan(maxLineSpan) }) { content() }

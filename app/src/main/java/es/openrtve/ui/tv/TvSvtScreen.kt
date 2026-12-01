@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
  * van delante, y Atrás hace lo mismo en los dos sitios.
  */
 @Composable
-fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirstTick: Int = 0) {
+fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirstTick: Int = 0, openRequest: String? = null, onOpenHandled: () -> Unit = {}) {
     val context = LocalContext.current
     val api = remember(container) { SvtApi(container.mediaHttpClient) }
     val resolver = remember(container) { SvtStreamResolver(container.mediaHttpClient) }
@@ -80,6 +80,13 @@ fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirst
         svtState.order(base)
     }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Un resultado del buscador abre su programa nada más entrar en SVT.
+    LaunchedEffect(openRequest) {
+        if (openRequest != null) {
+            openId = openRequest
+            onOpenHandled()
+        }
+    }
     // Solo vale al volver de un programa a la lista; entrar de nuevo en SVT empieza por el primero.
     var lastProgramId by remember { mutableStateOf<String?>(null) }
     var lastEpisodeId by remember { mutableStateOf<String?>(null) }
@@ -149,7 +156,7 @@ fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirst
 }
 
 @Composable
-private fun produceSvtPrograms(context: Context) = produceState(emptyList<SvtProgram>()) {
+internal fun produceSvtPrograms(context: Context) = produceState(emptyList<SvtProgram>()) {
     value = withContext(Dispatchers.IO) {
         runCatching { context.assets.open("svt_barn.json").bufferedReader().use { SvtBarn.parse(it.readText()) } }.getOrDefault(emptyList())
     }

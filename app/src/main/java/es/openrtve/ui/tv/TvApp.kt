@@ -29,6 +29,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import es.openrtve.AppContainer
 import es.openrtve.boing.Boing
+import es.openrtve.svt.SvtBarn.asItem
 import es.openrtve.boing.Boing.asItem
 import es.openrtve.boing.Boing.asMovie
 import es.openrtve.domain.ContentKind
@@ -69,6 +70,9 @@ fun TvApp(container: AppContainer) {
     )
     val catalog by catalogViewModel.uiState.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(ClanSection.SERIES) }
+    // Programa de SVT elegido en el buscador, pendiente de abrirse en su pantalla.
+    var svtOpenRequest by remember { mutableStateOf<String?>(null) }
+    val svtPrograms by produceSvtPrograms(context)
     // El desplazamiento de cada lista y la serie abierta sobreviven a entrar en una serie y volver.
     val seriesGrid = rememberLazyGridState()
     val moviesGrid = rememberLazyGridState()
@@ -117,6 +121,8 @@ fun TvApp(container: AppContainer) {
         // Al abrir una serie, el cursor de la tarjeta pulsada puede caer un instante en el botón de
         // arriba; eso no es "pasar por encima" y no debe cerrar la serie recién abierta.
         if (destination is Destination.Program) return@preview
+        // En el buscador, el cursor que cae un instante en la barra al abrir el campo no cambia de lista.
+        if (destination == null && nav.tab == Tab.SEARCH) return@preview
         val atRoot = destination == null && nav.tab == Tab.HOME
         if (!(atRoot && section == chosen)) {
             TabPreview.active = true
@@ -144,7 +150,7 @@ fun TvApp(container: AppContainer) {
                 },
                 svtSelected = destination == GlobalDestination.Svt,
                 onSectionFocus = previewSection,
-                onSvtFocus = { if (destination != GlobalDestination.Svt && destination !is Destination.Program) { TabPreview.active = true; actions.openSvt() } },
+                onSvtFocus = { if (destination != GlobalDestination.Svt && destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH)) { TabPreview.active = true; actions.openSvt() } },
             )
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 DestinationHost(nav, navigation) { current ->
@@ -158,11 +164,19 @@ fun TvApp(container: AppContainer) {
                             onQueue = container.playQueue::set,
                         )
                         GlobalDestination.Settings -> TvSettingsScreen(container, onMessage = actions.showMessage, removed = catalog.removed, onRestore = catalogViewModel::restore, onBackupRestored = catalogViewModel::reloadFromStore)
-                        GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick)
+                        GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick, openRequest = svtOpenRequest, onOpenHandled = { svtOpenRequest = null })
                         // Dos raíces: el buscador y los títulos de Clan. Una serie abre su página; un vídeo se reproduce.
                         null -> if (nav.tab == Tab.SEARCH) TvSearchScreen(
                             repository = repository,
-                            onOpenItem = { item -> if (item.kind == ContentKind.VIDEO) actions.play(item) else actions.openItem(item) },
+                            onOpenItem = { item ->
+                                when {
+                                    item.id.startsWith("svt:") -> { svtOpenRequest = item.id.removePrefix("svt:"); actions.openSvt() }
+                                    item.kind == ContentKind.VIDEO -> actions.play(item)
+                                    else -> actions.openItem(item)
+                                }
+                            },
+                            localTitles = catalog.catalog.series + catalog.catalog.movies,
+                            svtTitles = svtPrograms.map { it.asItem() },
                             knownIds = catalog.knownIds,
                             pinnedIds = catalog.pinnedIds,
                             onAdd = catalogViewModel::add,
