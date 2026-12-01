@@ -100,7 +100,21 @@ fun TvSearchScreen(
     val local = remember(query, localTitles, svtTitles) {
         val needle = query.searchKey()
         if (needle.length < SearchUiState.MIN_QUERY_LENGTH) emptyList()
-        else (localTitles + svtTitles).filter { it.title.searchKey().contains(needle) }
+        else {
+            // Cada palabra escrita puede estar en cualquier parte del título y en cualquier orden:
+            // "potter" encuentra "Harry Potter". Antes salen los que empiezan por lo escrito.
+            val words = needle.split(' ').filter { it.isNotEmpty() }
+            (localTitles + svtTitles)
+                .filter { item -> val title = item.title.searchKey(); words.all { title.contains(it) } }
+                .sortedBy { item ->
+                    val title = item.title.searchKey()
+                    when {
+                        title.startsWith(needle) -> 0
+                        title.split(' ').any { it.startsWith(words.first()) } -> 1
+                        else -> 2
+                    }
+                }
+        }
     }
     val found = remember(local, remote) { (local + remote).distinctBy { it.id } }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)

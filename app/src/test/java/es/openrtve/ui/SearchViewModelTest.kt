@@ -27,11 +27,11 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `typing searches after a debounce and only from three characters`() = runTest(mainDispatcher.dispatcher) {
+    fun `typing searches after a debounce and only from two characters`() = runTest(mainDispatcher.dispatcher) {
         val viewModel = SearchViewModel(repository)
         advanceUntilIdle()
 
-        viewModel.setQuery("te")
+        viewModel.setQuery("t")
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.results)
         assertTrue(repository.calls.none { it.startsWith("search") })

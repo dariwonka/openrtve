@@ -31,7 +31,7 @@ data class SearchUiState(
     val isTextSearch: Boolean get() = query.trim().length >= MIN_QUERY_LENGTH
 
     companion object {
-        const val MIN_QUERY_LENGTH = 3
+        const val MIN_QUERY_LENGTH = 2
     }
 }
 
