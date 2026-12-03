@@ -116,7 +116,12 @@ fun TvSearchScreen(
                 }
         }
     }
-    val found = remember(local, remote) { (local + remote).distinctBy { it.id } }
+    // De lo que devuelve RTVE, antes lo que pertenece a una serie o película de Clan (un capítulo de una serie
+    // que ya tienes), y al final el resto del catálogo de RTVE.
+    val found = remember(local, remote, knownIds) {
+        val (mine, others) = remote.partition { item -> item.id in knownIds || item.programId in knownIds }
+        (local + mine + others).distinctBy { it.id }
+    }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)
     ProvideTvCenteredScroll {
         LazyVerticalGrid(
