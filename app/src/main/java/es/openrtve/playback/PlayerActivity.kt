@@ -883,7 +883,7 @@ private fun PlaybackScreen(
                             remaining.text = if (!known) "" else "-" + Util.getStringForTime(java.lang.StringBuilder(), java.util.Formatter(java.util.Locale.ROOT), left)
                             // Al ritmo de reproducción actual, lo que queda acaba a esta hora.
                             val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
-                            endsAt.text = if (!known) "" else getString(R.string.player_ends_at, android.text.format.DateFormat.format("HH:mm", System.currentTimeMillis() + (left / speed).toLong()))
+                            endsAt.text = if (!known) "" else view.context.getString(R.string.player_ends_at, android.text.format.DateFormat.format("HH:mm", System.currentTimeMillis() + (left / speed).toLong()))
                         }
                     })
                     // La barra de progreso no recibe el cursor: solo pausa y engranaje.
