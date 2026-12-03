@@ -56,6 +56,7 @@ import es.openrtve.domain.CatalogItem
 import es.openrtve.domain.RowLayout
 import es.openrtve.ui.RootReselectionEffect
 import es.openrtve.ui.SearchUiState
+import es.openrtve.ui.asSeriesResult
 import es.openrtve.ui.catalogEntryOf
 import es.openrtve.ui.rememberSearchScreen
 import es.openrtve.ui.text
@@ -96,7 +97,14 @@ fun TvSearchScreen(
     val results = state.results
     val searchError = state.searchError
     // Una serie solo enseña su título; un vídeo conserva debajo el nombre de su serie.
-    val remote = remember(results) { results?.let { it.programs.map { program -> program.copy(subtitle = null) } + it.videos.filter { v -> v.durationMs?.let { ms -> ms >= es.openrtve.ui.EPISODE_MIN_MS } != false} }.orEmpty() }
+    // Los capítulos no se listan: un capítulo suelto se enseña como su serie (Peppa Pig, no sus episodios).
+    val remote = remember(results) {
+        results?.let {
+            it.programs.map { program -> program.copy(subtitle = null) } +
+                it.videos.filter { v -> v.durationMs?.let { ms -> ms >= es.openrtve.ui.EPISODE_MIN_MS } != false }
+                    .map { v -> v.asSeriesResult().copy(subtitle = null) }
+        }.orEmpty()
+    }
     // Primero lo que ya está en las tres pestañas (Series, Películas, SVT Barn) y después lo que encuentra RTVE.
     val query = state.query
     val local = remember(query, localTitles, svtTitles) {

@@ -266,10 +266,13 @@ private fun SvtCardGrid(
     // Al anclar o desanclar, el cursor se queda en la misma posición de la lista, no en el programa.
     val pinAndStay: (String) -> Unit = { key ->
         val before = latest.indexOfFirst { it.first == key }
+        val firstVisible = state.firstVisibleItemIndex
+        val firstOffset = state.firstVisibleItemScrollOffset
         scope.launch {
             onTogglePin?.invoke(key)
             withFrameNanos { }
             withFrameNanos { }
+            state.scrollToItem(firstVisible, firstOffset)
             if (latest.isNotEmpty() && before >= 0) refocusIndex = before.coerceAtMost(latest.size - 1)
         }
     }

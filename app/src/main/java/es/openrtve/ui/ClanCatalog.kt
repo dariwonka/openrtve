@@ -130,6 +130,9 @@ fun StoredCatalog.withWatched(item: CatalogItem, now: Long): StoredCatalog {
     return copy(pinned = pinned + entry.id, pinnedFresh = pinnedFresh + (entry.id to now), unpinned = unpinned - entry.id)
 }
 
+/** En el buscador, un capítulo se enseña como su serie; lo que no pertenece a ninguna se queda tal cual. */
+fun CatalogItem.asSeriesResult(): CatalogItem = seriesTitle() ?: this
+
 /** Serie a la que pertenece un capítulo, como título propio; `null` si el feed no la nombra. */
 private fun CatalogItem.seriesTitle(): CatalogItem? {
     val id = programId ?: return null

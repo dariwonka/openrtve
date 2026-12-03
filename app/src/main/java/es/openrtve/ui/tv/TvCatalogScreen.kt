@@ -262,10 +262,15 @@ private fun TvTitleGrid(
     // Al anclar o desanclar, el cursor se queda en la misma posición de la lista, no en el título.
     val pinAndFollow: (CatalogItem) -> Unit = { item ->
         val before = latest.indexOfFirst { it.id == item.id }
+        // El título se mueve a su nuevo sitio y el cursor lo seguiría arrastrando la pantalla: se
+        // deja la lista como estaba y el cursor en la misma posición.
+        val firstVisible = gridState.firstVisibleItemIndex
+        val firstOffset = gridState.firstVisibleItemScrollOffset
         onTogglePin(item)
         scope.launch {
             withFrameNanos { }
             withFrameNanos { }
+            gridState.scrollToItem(firstVisible, firstOffset)
             if (latest.isNotEmpty() && before >= 0) refocusIndex = before.coerceAtMost(latest.size - 1)
         }
     }
