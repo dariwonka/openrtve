@@ -872,13 +872,18 @@ private fun PlaybackScreen(
                     }
                     // Tiempo que queda: se recalcula cada vez que el tiempo transcurrido cambia.
                     val remaining = view.findViewById<TextView>(R.id.player_remaining)
+                    val endsAt = view.findViewById<TextView>(R.id.player_ends_at)
                     view.findViewById<TextView>(androidx.media3.ui.R.id.exo_position).addTextChangedListener(object : android.text.TextWatcher {
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                         override fun afterTextChanged(s: android.text.Editable?) {
                             val player = view.player ?: return
                             val left = player.duration - player.currentPosition
-                            remaining.text = if (player.duration == C.TIME_UNSET || left < 0) "" else "-" + Util.getStringForTime(java.lang.StringBuilder(), java.util.Formatter(java.util.Locale.ROOT), left)
+                            val known = player.duration != C.TIME_UNSET && left >= 0
+                            remaining.text = if (!known) "" else "-" + Util.getStringForTime(java.lang.StringBuilder(), java.util.Formatter(java.util.Locale.ROOT), left)
+                            // Al ritmo de reproducción actual, lo que queda acaba a esta hora.
+                            val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
+                            endsAt.text = if (!known) "" else getString(R.string.player_ends_at, android.text.format.DateFormat.format("HH:mm", System.currentTimeMillis() + (left / speed).toLong()))
                         }
                     })
                     // La barra de progreso no recibe el cursor: solo pausa y engranaje.
@@ -910,6 +915,7 @@ private fun PlaybackScreen(
                     val remaining = view.findViewById<TextView>(R.id.player_remaining)
                     view.findViewById<TextView>(androidx.media3.ui.R.id.exo_position).visibility = if (isLive) View.GONE else View.VISIBLE
                     remaining.visibility = if (isLive) View.GONE else View.VISIBLE
+                    view.findViewById<View>(R.id.player_ends_at).visibility = if (isLive) View.GONE else View.VISIBLE
                     live.visibility = if (isLive) View.VISIBLE else View.GONE
                     if (liveState != null) {
                         live.setText(if (liveState.atLiveEdge) R.string.player_live else R.string.player_go_live)

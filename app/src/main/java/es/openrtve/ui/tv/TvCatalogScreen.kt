@@ -1,5 +1,6 @@
 package es.openrtve.ui.tv
 
+import es.openrtve.ui.currentNowMillis
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.material3.CircularProgressIndicator
@@ -133,7 +134,20 @@ internal fun TvTopBar(
         SyncIndicator()
         IconButton(onClick = { TabPreview.active = false; onSearch() }, modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
         IconButton(onClick = { TabPreview.active = false; onSettings() }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
+        TvClock()
     }
+}
+
+/** Hora actual a la derecha del todo de la barra, en todas las pantallas. Solo se ve: no recibe el cursor. */
+@Composable
+private fun TvClock() {
+    val now = currentNowMillis()
+    Text(
+        text = remember(now / 60_000L) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(now) },
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 4.dp),
+    )
 }
 
 /**

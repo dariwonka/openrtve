@@ -22,21 +22,47 @@
 
         <es.openrtve.playback.OutlinedTextView
             android:id="@+id/player_title"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
+            android:maxWidth="520dp"
             android:textColor="#FFFFFFFF"
             android:textSize="16sp" />
+
+        <!-- Hora a la que acaba lo que se está viendo, a la derecha del título. -->
+        <es.openrtve.playback.OutlinedTextView
+            android:id="@+id/player_ends_at"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:maxLines="1"
+            android:textColor="#FFFF6B6B"
+            android:textSize="14sp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <ImageButton
             android:id="@+id/player_settings"
             style="@style/PlayerIconButton"
             android:contentDescription="@string/player_settings"
             android:src="@drawable/ic_player_settings" />
+
+        <!-- Hora actual, a la derecha del todo, en la misma línea que Ajustes. -->
+        <es.openrtve.playback.OutlinedTextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp" />
     </LinearLayout>
 
     <LinearLayout
