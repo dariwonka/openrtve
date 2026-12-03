@@ -113,7 +113,8 @@ fun catalogEntryOf(item: CatalogItem): CatalogItem? =
 /**
  * Lo que se acaba de ver pasa a ser lo primero de su lista: se ancla (aunque se hubiera desanclado
  * a mano) y se marca como el más reciente. Una serie se ancla por su programa, una película por sí
- * misma; si aún no está en la base de datos (viene del buscador), se añade.
+ * misma. Solo pasa con lo que ya está en la base de datos de Clan: lo que viene del buscador de RTVE
+ * y no está ahí se ve, pero no se añade ni se ancla.
  */
 fun StoredCatalog.withWatched(item: CatalogItem, now: Long): StoredCatalog {
     val entry = when {
@@ -122,13 +123,11 @@ fun StoredCatalog.withWatched(item: CatalogItem, now: Long): StoredCatalog {
         else -> catalogEntryOf(item)
     } ?: return this
     if (entry.id in removed) return this
+    // Lo que se ve y no está ya en el catálogo (un resultado del buscador de RTVE, que puede no ser
+    // infantil) se ve sin más: ni se añade ni se ancla. Para tenerlo hay que añadirlo a mano.
     val inList = series.any { it.id == entry.id } || movies.any { it.id == entry.id }
-    val isMovie = entry.kind == ContentKind.VIDEO
-    val base = if (inList) this else copy(
-        series = if (isMovie) series else (series + entry).alphabetical(),
-        movies = if (isMovie) (movies + entry).alphabetical() else movies,
-    )
-    return base.copy(pinned = pinned + entry.id, pinnedFresh = pinnedFresh + (entry.id to now), unpinned = unpinned - entry.id)
+    if (!inList) return this
+    return copy(pinned = pinned + entry.id, pinnedFresh = pinnedFresh + (entry.id to now), unpinned = unpinned - entry.id)
 }
 
 /** Serie a la que pertenece un capítulo, como título propio; `null` si el feed no la nombra. */

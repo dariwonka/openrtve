@@ -35,6 +35,14 @@ class WatchedPinTest {
     }
 
     @Test
+    fun `watching something outside the catalog does not add or pin it`() {
+        val stored = StoredCatalog(listOf(serie), listOf(peli))
+        val ajeno = referenceItem("p9", ContentKind.PROGRAM, "Documental")
+        assertEquals(stored, stored.withWatched(ajeno.copy(programId = "p9"), 1L))
+        assertEquals(stored, stored.withWatched(referenceItem("v1", ContentKind.VIDEO, "Peli ajena"), 1L))
+    }
+
+    @Test
     fun `removed titles are not pinned again`() {
         val stored = StoredCatalog(emptyList(), emptyList(), removed = mapOf("m1" to false))
         assertEquals(stored, stored.withWatched(peli, 1L))
