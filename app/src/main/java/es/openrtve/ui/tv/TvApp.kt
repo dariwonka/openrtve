@@ -130,6 +130,8 @@ fun TvApp(container: AppContainer) {
             if (navigation.state.value.current != null) navigation.selectTab(Tab.HOME)
         }
     }
+    // En el buscador, Atrás cierra primero el teclado (lo hace el sistema); el siguiente lleva a Series, con el cursor en el primer contenido.
+    BackHandler(enabled = destination == null && nav.tab == Tab.SEARCH) { showSection(ClanSection.SERIES) }
     // Pasar el cursor por un botón de arriba muestra su contenido sin mover el cursor al contenido.
     val previewSection: (ClanSection) -> Unit = preview@{ chosen ->
         // Al abrir una serie, el cursor de la tarjeta pulsada puede caer un instante en el botón de
