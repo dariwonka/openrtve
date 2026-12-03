@@ -114,7 +114,8 @@ fun TvSvtScreen(container: AppContainer, onMessage: (String) -> Unit, focusFirst
     }
 
     Column(Modifier.fillMaxSize()) {
-        TvScreenTitle(open?.title ?: "SVT Barn")
+        // Sin título en la lista, como Series y Películas: ya lo dice el botón de arriba.
+        open?.let { TvScreenTitle(it.title) }
         when {
             programs.isEmpty() -> TvCenterMessage(if (saved.isEmpty() && fresh == null) "Cargando…" else "SVT Barn no está disponible ahora")
             open == null -> ProgramGrid(

@@ -87,6 +87,8 @@ internal fun TvTopBar(
     /** Pasar el cursor por encima ya muestra el contenido (sin pulsar). */
     onSectionFocus: (ClanSection) -> Unit = {},
     onSvtFocus: () -> Unit = {},
+    /** El cursor llega a la lupa: se abre el buscador con el teclado, sin pulsar. */
+    onSearchFocus: () -> Unit = {},
 ) {
     val seriesButton = remember { FocusRequester() }
     val moviesButton = remember { FocusRequester() }
@@ -129,7 +131,7 @@ internal fun TvTopBar(
         }
         Spacer(Modifier.weight(1f))
         SyncIndicator()
-        IconButton(onClick = { TabPreview.active = false; onSearch() }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
+        IconButton(onClick = { TabPreview.active = false; onSearch() }, modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
         IconButton(onClick = { TabPreview.active = false; onSettings() }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
     }
 }

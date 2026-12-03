@@ -80,6 +80,8 @@ fun TvSearchScreen(
     isRemovalUnlocked: () -> Boolean,
     onUnlockRemoval: () -> Unit,
     reselectRequest: Int = 0,
+    /** Sube cuando hay que abrir el campo de escritura con el teclado (el cursor llegó a la lupa). */
+    editTick: Int = 0,
 ) {
     var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
     var pinFor by remember { mutableStateOf<CatalogItem?>(null) }
@@ -138,7 +140,7 @@ fun TvSearchScreen(
                     onQueryChange = viewModel::setQuery,
                     // "Buscar" en el teclado lleva a los resultados, como abajo en el mando.
                     onSearch = { focusManager.moveFocus(FocusDirection.Down) },
-                    reselectRequest = reselectRequest,
+                    reselectRequest = reselectRequest + editTick,
                 )
             }
             when {
@@ -211,6 +213,16 @@ private fun SearchMenus(
     }
 }
 
+/**
+ * Al abrir o cerrar el campo de escritura, el cursor pasa un instante por los botones de arriba. Durante
+ * ese momento, pasar por ellos no cambia de pantalla; fuera de él, sí.
+ */
+object SearchFocusGuard {
+    private var until = 0L
+    fun arm() { until = System.currentTimeMillis() + 1000 }
+    fun active(): Boolean = System.currentTimeMillis() < until
+}
+
 /** Texto sin mayúsculas ni tildes, para comparar lo escrito con los títulos. */
 private fun String.searchKey(): String =
     java.text.Normalizer.normalize(trim().lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
@@ -231,7 +243,7 @@ private val StatusPadding = Modifier.padding(vertical = 24.dp)
 @Composable
 private fun TvSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit, reselectRequest: Int) {
     var editing by remember { mutableStateOf(false) }
-    RootReselectionEffect(reselectRequest) { editing = true }
+    RootReselectionEffect(reselectRequest) { SearchFocusGuard.arm(); editing = true }
     /** Al cerrar el campo: `null` si no se ha editado aún, si no, si hay que bajar a los resultados. */
     var closedGoingDown by remember { mutableStateOf<Boolean?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -270,6 +282,7 @@ private fun TvSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch
         var fieldFocused by remember { mutableStateOf(false) }
         fun finish(moveDown: Boolean) {
             if (!editing) return
+            SearchFocusGuard.arm()
             keyboard?.hide()
             closedGoingDown = moveDown
             editing = false
