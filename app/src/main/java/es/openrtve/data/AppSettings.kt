@@ -15,7 +15,6 @@ data class Settings(
     /** Activar subtítulos en español cuando existan. */
     val subtitlesByDefault: Boolean = false,
     /** Encadenar el siguiente episodio al terminar. */
-    val autoplayNext: Boolean = true,
     /** Atenuador de pantalla: 0 = sin filtro, hasta [MAX_DIM_LEVEL] = casi negro. Vale para toda la app. */
     val dimLevel: Int = 0,
 )
@@ -38,7 +37,6 @@ class AppSettings(context: Context) {
         prefs.edit {
             putInt(KEY_MAX_HEIGHT, updated.maxVideoHeight)
             putBoolean(KEY_SUBTITLES, updated.subtitlesByDefault)
-            putBoolean(KEY_AUTOPLAY, updated.autoplayNext)
             putInt(KEY_DIM, updated.dimLevel.coerceIn(0, MAX_DIM_LEVEL))
         }
         mutableSettings.update { updated }
@@ -47,14 +45,12 @@ class AppSettings(context: Context) {
     private fun read() = Settings(
         maxVideoHeight = prefs.getInt(KEY_MAX_HEIGHT, 0),
         subtitlesByDefault = prefs.getBoolean(KEY_SUBTITLES, false),
-        autoplayNext = prefs.getBoolean(KEY_AUTOPLAY, true),
         dimLevel = prefs.getInt(KEY_DIM, 0).coerceIn(0, MAX_DIM_LEVEL),
     )
 
     private companion object {
         const val PREFS_NAME = "clanpeques_settings"
         const val KEY_MAX_HEIGHT = "max_video_height"
-        const val KEY_AUTOPLAY = "autoplay_next"
         const val KEY_DIM = "dim_level"
         const val KEY_SUBTITLES = "subtitles_by_default"
     }

@@ -149,6 +149,7 @@ fun TvApp(container: AppContainer) {
         }
     }
     Box(Modifier.fillMaxSize()) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds) {
     ProvideClock {
         Column(
             Modifier
@@ -261,6 +262,7 @@ fun TvApp(container: AppContainer) {
     // Atenuador: encima de todo, también de la pantalla de inicio.
     val appSettings by container.settings.settings.collectAsStateWithLifecycle()
     es.openrtve.ui.DimOverlay(appSettings.dimLevel)
+    }
     }
 }
 

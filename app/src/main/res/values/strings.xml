@@ -87,8 +87,6 @@
     <string name="player_next_in">Siguiente en %2$d s: %1$s</string>
     <string name="settings_max_quality">Calidad máxima de vídeo</string>
     <string name="settings_max_quality_summary">Automática usa la mejor que admita la conexión; 576p equivale al ahorro de datos</string>
-    <string name="settings_autoplay">Reproducción automática</string>
-    <string name="settings_autoplay_summary">Encadena el siguiente episodio al terminar</string>
     <string name="player_live">DIRECTO</string>
     <string name="player_go_live">IR AL DIRECTO</string>
     <string name="player_error_connect">No se pudo iniciar el reproductor</string>

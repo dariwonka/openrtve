@@ -57,14 +57,11 @@ fun TvSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TvSettingsLabel(stringResource(R.string.settings_playback))
-        TvSwitchRow(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_summary), settings.autoplayNext, Modifier.initialFocus()) { v ->
-            viewModel.update { it.copy(autoplayNext = v) }
-        }
         Text(stringResource(R.string.settings_max_quality), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_max_quality_summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(0, 1080, 720, 576, 360).forEach { height ->
-                TvChoiceButton(if (height == 0) stringResource(R.string.player_quality_auto) else "${height}p", settings.maxVideoHeight == height) {
+                TvChoiceButton(if (height == 0) stringResource(R.string.player_quality_auto) else "${height}p", settings.maxVideoHeight == height, if (height == 0) Modifier.initialFocus() else Modifier) {
                     viewModel.update { it.copy(maxVideoHeight = height) }
                 }
             }

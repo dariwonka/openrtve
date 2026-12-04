@@ -170,6 +170,8 @@ data class ClanCatalogUiState(
     val removed: List<RemovedTitle> = emptyList(),
     /** Ids anclados, para el menú (Anclar / Desanclar). */
     val pinnedIds: Set<String> = emptySet(),
+    /** Series con la estrella en rojo: ningún capítulo funcionaba. */
+    val brokenIds: Set<String> = emptySet(),
     /** Ids de todo lo que ya está en la base de datos (series y películas). */
     val knownIds: Set<String> = emptySet(),
     /** Hay algo definitivo que enseñar: hasta entonces se ve la pantalla de inicio. */
@@ -278,6 +280,7 @@ class ClanCatalogViewModel(
             removedItems = stored.removedItems.filter { it.id != item.id } + item,
             pinned = stored.pinned - item.id,
             pinnedFresh = stored.pinnedFresh - item.id,
+            broken = stored.broken - item.id,
         )
         persist()
         publish()
@@ -354,7 +357,7 @@ class ClanCatalogViewModel(
         viewModelScope.launch {
             val saved = store?.read() ?: return@launch
             val gone = saved.removed.keys - stored.removed.keys
-            val pinsChanged = saved.pinned != stored.pinned || saved.pinnedFresh != stored.pinnedFresh || saved.unpinned != stored.unpinned
+            val pinsChanged = saved.pinned != stored.pinned || saved.pinnedFresh != stored.pinnedFresh || saved.unpinned != stored.unpinned || saved.broken != stored.broken
             if (gone.isEmpty() && !pinsChanged) return@launch
             val knownIds = (stored.series + stored.movies).mapTo(HashSet()) { it.id }
             val addedSeries = saved.series.filter { it.id !in knownIds && it.id !in gone }
@@ -367,6 +370,7 @@ class ClanCatalogViewModel(
                 pinned = saved.pinned - gone,
                 pinnedFresh = saved.pinnedFresh - gone,
                 unpinned = saved.unpinned,
+                broken = saved.broken - gone,
             )
             // Lo que se acaba de ver sube delante: el arranque rápido ya no manda sobre el orden.
             if (pinsChanged) unlockHead()
@@ -380,11 +384,7 @@ class ClanCatalogViewModel(
     }
 
     /** Primero los anclados (las novedades de RTVE recién llegadas delante, el resto por orden alfabético) y luego el resto. */
-    private fun List<CatalogItem>.pinnedFirst(): List<CatalogItem> {
-        val (pinned, rest) = partition { it.id in stored.pinned }
-        val (fresh, older) = pinned.partition { it.id in stored.pinnedFresh }
-        return fresh.sortedByDescending { stored.pinnedFresh[it.id] } + older + rest
-    }
+    private fun List<CatalogItem>.pinnedFirst(): List<CatalogItem> = pinnedFirst(stored)
 
     /** Mantiene en su sitio los títulos de cabecera fijados; lo nuevo va detrás. */
     private fun List<CatalogItem>.keepingHead(head: List<String>?): List<CatalogItem> {
@@ -413,7 +413,7 @@ class ClanCatalogViewModel(
             RemovedTitle(id, (stored.removedItems.firstOrNull { it.id == id } ?: known[id])?.title)
         }.sortedWith(compareBy({ it.name == null }, { it.name?.lowercase() }))
         mutableUiState.update {
-            it.copy(catalog = catalog, pinnedIds = stored.pinned, knownIds = (stored.series + stored.movies).map { t -> t.id }.toSet(), removed = removedTitles)
+            it.copy(catalog = catalog, pinnedIds = stored.pinned, brokenIds = stored.broken, knownIds = (stored.series + stored.movies).map { t -> t.id }.toSet(), removed = removedTitles)
         }
     }
 
@@ -784,3 +784,21 @@ class ClanCatalogViewModel(
         const val SEED_ROW_TITLE = "Infantil"
     }
 }
+
+/** Primero los anclados (las novedades recién llegadas delante, el resto por orden alfabético) y luego el resto. */
+fun List<CatalogItem>.pinnedFirst(stored: StoredCatalog): List<CatalogItem> {
+    val (pinned, rest) = partition { it.id in stored.pinned }
+    val (fresh, older) = pinned.partition { it.id in stored.pinnedFresh }
+    return fresh.sortedByDescending { stored.pinnedFresh[it.id] } + older + rest
+}
+
+/** Las series en el orden en que se ven en pantalla. */
+fun StoredCatalog.orderedSeries(): List<CatalogItem> = series.pinnedFirst(this)
+
+/** Una serie sin ningún capítulo que funcione: sube al principio con la estrella en rojo. */
+fun StoredCatalog.markBroken(id: String, now: Long): StoredCatalog =
+    copy(broken = broken + id, pinned = pinned + id, pinnedFresh = pinnedFresh + (id to now), unpinned = unpinned - id)
+
+/** Algo de la serie ha vuelto a sonar: la estrella vuelve a ser normal (sigue anclada). */
+fun StoredCatalog.clearBroken(ids: Collection<String>): StoredCatalog =
+    if (ids.none { it in broken }) this else copy(broken = broken - ids.toSet())

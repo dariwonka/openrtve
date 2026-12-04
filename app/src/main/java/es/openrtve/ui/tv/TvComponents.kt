@@ -249,10 +249,13 @@ internal fun TvLiveDot(modifier: Modifier = Modifier) {
     }
 }
 
-/** Tarjeta de contenido según la presentación de la fila. El texto va debajo, fuera de la zona que escala. */
 internal val TvCardTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.titleSmall
 
+/** Series con la estrella en rojo (ningún capítulo funciona); la reparte la raíz de la app. */
+internal val LocalBrokenIds = androidx.compose.runtime.staticCompositionLocalOf<Set<String>> { emptySet() }
+
+/** Tarjeta de contenido según la presentación de la fila. El texto va debajo, fuera de la zona que escala. */
 @Composable
 internal fun TvItemCard(
     item: CatalogItem,
@@ -276,7 +279,7 @@ internal fun TvItemCard(
                     Box(Modifier.align(Alignment.TopEnd).padding(5.dp), contentAlignment = Alignment.Center) {
                         // La misma estrella en negro, 1 dp mayor por cada lado, hace de contorno.
                         androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = Color.Black, modifier = Modifier.size(25.dp))
-                        androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = TvFocusColor, modifier = Modifier.size(22.dp))
+                        androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = if (item.id in LocalBrokenIds.current) TvBrokenColor else TvFocusColor, modifier = Modifier.size(22.dp))
                     }
                 }
                 progress?.let { TvProgressStrip(it, Modifier.align(Alignment.BottomCenter)) }
@@ -430,3 +433,6 @@ internal fun TvCenterMessage(message: String, onRetry: (() -> Unit)? = null) {
         Spacer(Modifier.weight(1f))
     }
 }
+
+/** Estrella roja: la serie no tiene ningún capítulo que se pueda ver. */
+private val TvBrokenColor = Color(0xFFE53935)

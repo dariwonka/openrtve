@@ -34,6 +34,8 @@ data class StoredCatalog(
     val pinnedFresh: Map<String, Long> = emptyMap(),
     /** Desanclados a mano: RTVE no los vuelve a anclar. */
     val unpinned: Set<String> = emptySet(),
+    /** Series cuyos capítulos no funcionaban ninguno la última vez: llevan la estrella en rojo hasta que algo suene. */
+    val broken: Set<String> = emptySet(),
     /** Momento en que se descubrió un título nuevo de RTVE; 0 si ya estaba al instalar. */
     val firstSeen: Map<String, Long> = emptyMap(),
     /** Los títulos eliminados, enteros, para poder restaurarlos aunque RTVE ya no los ofrezca. */
@@ -69,6 +71,7 @@ class ClanCatalogStore(
                 pinned = ((root["pinned"] ?: root["favorites"]) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet(),
                 pinnedFresh = (root["pinnedFresh"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }.toMap(),
                 unpinned = (root["unpinned"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet(),
+                broken = (root["broken"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet(),
                 removedItems = root.items("removedItems"),
                 firstSeen = (root["firstSeen"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }.toMap(),
                 scanned = (root["scanned3"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }.toMap(),
@@ -113,6 +116,7 @@ class ClanCatalogStore(
                 put("pinned", buildJsonArray { catalog.pinned.forEach { add(JsonPrimitive(it)) } })
                 put("pinnedFresh", buildJsonObject { catalog.pinnedFresh.forEach { (id, at) -> put(id, at) } })
                 put("unpinned", buildJsonArray { catalog.unpinned.forEach { add(JsonPrimitive(it)) } })
+                put("broken", buildJsonArray { catalog.broken.forEach { add(JsonPrimitive(it)) } })
                 put("firstSeen", buildJsonObject { catalog.firstSeen.forEach { (id, at) -> put(id, at) } })
                 put("scanned3", buildJsonObject { catalog.scanned.forEach { (id, at) -> put(id, at) } })
                 put("filmOnly", buildJsonArray { catalog.filmOnly.forEach { add(JsonPrimitive(it)) } })

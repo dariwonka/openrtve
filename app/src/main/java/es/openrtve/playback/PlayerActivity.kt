@@ -136,7 +136,10 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) skippedUnavailable.clear()
+            if (isPlaying) {
+                skippedUnavailable.clear()
+                clearBrokenMark()
+            }
             refreshPaused()
             refreshLiveState()
             updateKeepScreenOn()
@@ -151,7 +154,7 @@ class PlayerActivity : ComponentActivity() {
             if (playbackState == Player.STATE_ENDED) {
                 // Lo que acaba queda como visto aunque el siguiente tarde en llegar.
                 saveProgress()
-                if (nextItem != null && settings.current.autoplayNext) playNext()
+                if (nextItem != null) playNext()
             }
         }
 
@@ -361,6 +364,8 @@ class PlayerActivity : ComponentActivity() {
         val ids = request?.catalogIds.orEmpty().toSet()
         if (ids.isEmpty()) return
         lifecycleScope.launch {
+            // Se han probado todos los capítulos y ninguno suena: la serie queda marcada en rojo y empieza la siguiente.
+            if (handleSeriesExhausted(ids)) return@launch
             val saved = container.clanCatalogStore.read() ?: return@launch
             val match = (saved.series + saved.movies).firstOrNull { it.id in ids } ?: return@launch
             removeIds = setOf(match.id)
@@ -643,7 +648,7 @@ class PlayerActivity : ComponentActivity() {
         }
         val remaining = player.duration - player.currentPosition
         showNext = remaining in 0..NEXT_PROMPT_BEFORE_END_MS
-        nextCountdown = if (showNext && settings.current.autoplayNext) (remaining / 1_000L).toInt().coerceAtLeast(0) else null
+        nextCountdown = if (showNext) (remaining / 1_000L).toInt().coerceAtLeast(0) else null
     }
 
     /** Los que no se han podido reproducir en esta cadena de saltos; se vacía en cuanto algo suena. */
@@ -671,6 +676,7 @@ class PlayerActivity : ComponentActivity() {
             }
             if (decision == null) {
                 showNext = false
+                handleSeriesExhausted(setOfNotNull(next.id, next.programId))
                 return@launch
             }
             // El ticker guarda cada 10 s: sin esto, el episodio que acaba puede no quedar como visto.
@@ -689,6 +695,53 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private var startingNext = false
+
+    /** Series que se han dado por rotas en esta cadena de saltos, para no volver a pasar por ellas. */
+    private val exhaustedSeries = mutableSetOf<String>()
+    private var brokenClearedFor: String? = null
+
+    /** Algo de la serie suena: si estaba en rojo, la estrella vuelve a ser normal. */
+    private fun clearBrokenMark() {
+        exhaustedSeries.clear()
+        val key = request?.historyKey ?: return
+        if (brokenClearedFor == key) return
+        brokenClearedFor = key
+        val ids = request?.catalogIds.orEmpty()
+        if (ids.isEmpty()) return
+        lifecycleScope.launch { container.clanCatalogStore.update { it.clearBroken(ids) } }
+    }
+
+    /**
+     * Ningún capítulo de la serie [seriesIds] se puede ver: sube al principio con la estrella roja y
+     * empieza solo el primer capítulo de la siguiente serie de la lista. `false` si no es una serie
+     * del catálogo o no hay otra a la que pasar.
+     */
+    private suspend fun handleSeriesExhausted(seriesIds: Set<String>): Boolean {
+        val store = container.clanCatalogStore
+        val stored = store.read() ?: return false
+        val ordered = stored.orderedSeries()
+        val index = ordered.indexOfFirst { it.id in seriesIds }
+        if (index < 0) return false
+        val mine = ordered[index]
+        exhaustedSeries += mine.id
+        store.update { it.markBroken(mine.id, System.currentTimeMillis()) }
+        // La que sigue en la lista (y tras la última, la primera); se prueban hasta dar con una que tenga capítulos.
+        val candidates = ordered.drop(index + 1) + ordered.take(index)
+        for (series in candidates) {
+            if (series.id in exhaustedSeries) continue
+            val chapters = loadSeriesChapters(container, series)
+            if (chapters.isEmpty()) {
+                exhaustedSeries += series.id
+                continue
+            }
+            container.playQueue.set(chapters)
+            nextItem = chapters.first()
+            skippedUnavailable.clear()
+            playNext()
+            return true
+        }
+        return false
+    }
 
     /** La dirección de vídeo del siguiente: Boing y SVT la piden ahora (caduca); RTVE se resuelve localmente. */
     private suspend fun resolveNext(next: CatalogItem): PlaybackDecision.Ready? = when {

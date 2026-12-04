@@ -121,8 +121,7 @@ class PlayerActivityTest {
 
     private fun withPlayer(test: (PlaybackDecision.Ready, MediaController) -> Unit) {
         val settings = container.settings.current
-        container.settings.update { it.copy(autoplayNext = false) }
-        val file = File(context.cacheDir, "player-test-${System.nanoTime()}.wav")
+                val file = File(context.cacheDir, "player-test-${System.nanoTime()}.wav")
         val samples = 8_000 * 60
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
             put("RIFF".toByteArray()); putInt(36 + samples * 2); put("WAVEfmt ".toByteArray())
