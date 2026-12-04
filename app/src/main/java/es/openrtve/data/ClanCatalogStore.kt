@@ -34,8 +34,6 @@ data class StoredCatalog(
     val pinnedFresh: Map<String, Long> = emptyMap(),
     /** Desanclados a mano: RTVE no los vuelve a anclar. */
     val unpinned: Set<String> = emptySet(),
-    /** Series cuyos capítulos no funcionaban ninguno la última vez: llevan la estrella en rojo hasta que algo suene. */
-    val broken: Set<String> = emptySet(),
     /** Momento en que se descubrió un título nuevo de RTVE; 0 si ya estaba al instalar. */
     val firstSeen: Map<String, Long> = emptyMap(),
     /** Los títulos eliminados, enteros, para poder restaurarlos aunque RTVE ya no los ofrezca. */
@@ -46,6 +44,8 @@ data class StoredCatalog(
     val filmOnly: Set<String> = emptySet(),
     /** Última descarga completa de las portadas de RTVE: hasta pasadas unas horas no se repite. */
     val syncedAt: Long = 0L,
+    /** Series cuyos capítulos no funcionaban ninguno la última vez: llevan la estrella en rojo hasta que algo suene. */
+    val broken: Set<String> = emptySet(),
 )
 
 /**
