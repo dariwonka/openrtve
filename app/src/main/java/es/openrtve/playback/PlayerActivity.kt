@@ -136,6 +136,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) skippedUnavailable.clear()
             refreshPaused()
             refreshLiveState()
             updateKeepScreenOn()
@@ -346,6 +347,15 @@ class PlayerActivity : ComponentActivity() {
         val unavailable = error == R.string.player_error_not_found || error == R.string.player_error_nothing || error == R.string.player_error_generic
         if (!unavailable) {
             removeName = null
+            return
+        }
+        // Un vídeo que ya no está se salta sin avisar: pasa al siguiente de la lista (y tras el último, al primero).
+        // Si ya se han probado todos y ninguno funciona, se queda el aviso de siempre.
+        val failed = request?.historyKey
+        val following = nextItem
+        if (failed != null && following != null && following.id !in skippedUnavailable) {
+            skippedUnavailable += failed
+            playNext()
             return
         }
         val ids = request?.catalogIds.orEmpty().toSet()
@@ -636,14 +646,26 @@ class PlayerActivity : ComponentActivity() {
         nextCountdown = if (showNext && settings.current.autoplayNext) (remaining / 1_000L).toInt().coerceAtLeast(0) else null
     }
 
+    /** Los que no se han podido reproducir en esta cadena de saltos; se vacía en cuanto algo suena. */
+    private val skippedUnavailable = mutableSetOf<String>()
+
     private fun playNext() {
-        val next = nextItem ?: return
+        val first = nextItem ?: return
         val player = controller ?: return
         if (startingNext) return
         startingNext = true
         lifecycleScope.launch {
-            val decision = try {
-                resolveNext(next)
+            // Si el siguiente ya no está disponible se prueba el que viene detrás, sin pasar dos veces por el mismo.
+            var next = first
+            var decision: PlaybackDecision.Ready? = null
+            try {
+                while (decision == null) {
+                    decision = resolveNext(next)
+                    if (decision == null) {
+                        skippedUnavailable += next.id
+                        next = container.playQueue.after(next.id)?.takeIf { it.id !in skippedUnavailable } ?: break
+                    }
+                }
             } finally {
                 startingNext = false
             }

@@ -12,8 +12,15 @@ class PlayQueueTest {
         queue.set(listOf(catalogItem("c"), catalogItem("a"), catalogItem("b")))
         assertEquals("a", queue.after("c")?.id)
         assertEquals("b", queue.after("a")?.id)
-        assertNull(queue.after("b"))
+        assertEquals("c", queue.after("b")?.id) // tras el último, el primero
         assertNull(queue.after("zzz"))
         assertNull(queue.after(null))
+    }
+
+    @Test
+    fun `a single item has no next`() {
+        val queue = PlayQueue()
+        queue.set(listOf(catalogItem("a")))
+        assertNull(queue.after("a"))
     }
 }
