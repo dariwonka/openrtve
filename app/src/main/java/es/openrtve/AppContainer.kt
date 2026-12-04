@@ -35,7 +35,6 @@ class AppContainer(private val context: Context) {
         httpClient = httpClient,
         parser = RtveJsonParser(),
         cache = documentCache,
-        childProfile = true,
     )
     val settings = AppSettings(context)
     /** Copia del catálogo del inicio: con ella la app abre sin esperar a la red. */
