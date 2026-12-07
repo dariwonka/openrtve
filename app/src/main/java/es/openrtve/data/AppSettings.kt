@@ -42,6 +42,26 @@ class AppSettings(context: Context) {
         mutableSettings.update { updated }
     }
 
+    /** Los ajustes como JSON, para la copia de seguridad. */
+    fun export(): String = kotlinx.serialization.json.buildJsonObject {
+        put("maxVideoHeight", current.maxVideoHeight)
+        put("subtitlesByDefault", current.subtitlesByDefault)
+        put("dimLevel", current.dimLevel)
+    }.toString()
+
+    /** Aplica unos ajustes de la copia de seguridad; lo que falte se queda como está. */
+    fun import(raw: String) {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject ?: return
+        fun prim(key: String) = (root[key] as? kotlinx.serialization.json.JsonPrimitive)
+        update {
+            it.copy(
+                maxVideoHeight = prim("maxVideoHeight")?.content?.toIntOrNull()?.takeIf { h -> h >= 0 } ?: it.maxVideoHeight,
+                subtitlesByDefault = prim("subtitlesByDefault")?.content?.toBooleanStrictOrNull() ?: it.subtitlesByDefault,
+                dimLevel = prim("dimLevel")?.content?.toIntOrNull()?.coerceIn(0, MAX_DIM_LEVEL) ?: it.dimLevel,
+            )
+        }
+    }
+
     private fun read() = Settings(
         maxVideoHeight = prefs.getInt(KEY_MAX_HEIGHT, 0),
         subtitlesByDefault = prefs.getBoolean(KEY_SUBTITLES, false),

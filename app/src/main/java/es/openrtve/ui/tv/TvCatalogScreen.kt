@@ -133,11 +133,13 @@ internal fun TvTopBar(
         }
         Spacer(Modifier.weight(1f))
         SyncIndicator()
+        // Con el cursor en el engranaje la lupa deja de verse seleccionada, aunque el buscador siga en pantalla.
+        var gearFocused by remember { mutableStateOf(false) }
         // La lupa, como los otros tres botones: blanca con el icono negro cuando es la pantalla actual.
         IconButton(
             onClick = { TabPreview.active = false; onSearch() },
             modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() },
-            colors = if (searchSelected) androidx.tv.material3.IconButtonDefaults.colors(
+            colors = if (searchSelected && !gearFocused) androidx.tv.material3.IconButtonDefaults.colors(
                 containerColor = Color.White,
                 contentColor = Color.Black,
                 focusedContainerColor = Color.White,
@@ -146,7 +148,7 @@ internal fun TvTopBar(
                 pressedContentColor = Color.Black,
             ) else androidx.tv.material3.IconButtonDefaults.colors(),
         ) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
-        IconButton(onClick = { TabPreview.active = false; onSettings() }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
+        IconButton(onClick = { TabPreview.active = false; onSettings() }, modifier = Modifier.onFocusChanged { gearFocused = it.isFocused }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
         TvClock()
     }
 }

@@ -13,12 +13,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Copia de seguridad en un solo fichero JSON: el catálogo (listas, anclados, eliminados)
- * y lo visto (posiciones y episodios terminados). Sirve para cambiar de tele o reinstalar.
+ * Copia de seguridad en un solo fichero JSON: el catálogo actual con toda la base de datos (series,
+ * películas, anclados, eliminados), lo visto (posiciones y episodios terminados), la lista de
+ * programas de SVT y los ajustes. Sirve para cambiar de tele o reinstalar.
  */
 class CatalogBackup(
     private val catalogFile: File,
     private val historyFile: File,
+    private val svtFile: File? = null,
+    private val exportSettings: () -> String = { "" },
+    private val importSettings: (String) -> Unit = {},
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -28,6 +32,8 @@ class CatalogBackup(
             put("version", VERSION)
             put("catalog", catalogFile.takeIf { it.isFile }?.readText().orEmpty())
             put("history", historyFile.takeIf { it.isFile }?.readText().orEmpty())
+            put("svt", svtFile?.takeIf { it.isFile }?.readText().orEmpty())
+            put("settings", exportSettings())
         }.toString()
     }
 
@@ -38,12 +44,18 @@ class CatalogBackup(
             if ((root["version"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() != VERSION) return@runCatching false
             val catalog = root.text("catalog")
             val history = root.text("history")
+            val svt = root.text("svt")
+            val settings = root.text("settings")
             // Se comprueba que ambos son JSON antes de tocar ningún fichero.
             if (catalog.isNotEmpty()) json.parseToJsonElement(catalog).jsonObject
             if (history.isNotEmpty()) json.parseToJsonElement(history)
+            if (svt.isNotEmpty()) json.parseToJsonElement(svt)
+            if (settings.isNotEmpty()) json.parseToJsonElement(settings).jsonObject
             if (catalog.isEmpty() && history.isEmpty()) return@runCatching false
             if (catalog.isNotEmpty()) replace(catalogFile, catalog)
             if (history.isNotEmpty()) replace(historyFile, history)
+            if (svt.isNotEmpty() && svtFile != null) replace(svtFile, svt)
+            if (settings.isNotEmpty()) importSettings(settings)
             true
         }.getOrDefault(false)
     }

@@ -62,7 +62,13 @@ class AppContainer(private val context: Context) {
         context.filesDir.resolve("watch-history.json"),
         onWatched = { item -> scope.launch { clanCatalogStore.update { it.withWatched(item, System.currentTimeMillis()) } } },
     )
-    val backup = CatalogBackup(context.filesDir.resolve("clan-catalog.json"), context.filesDir.resolve("watch-history.json"))
+    val backup = CatalogBackup(
+        context.filesDir.resolve("clan-catalog.json"),
+        context.filesDir.resolve("watch-history.json"),
+        svtFile = context.filesDir.resolve("svt-programs.json"),
+        exportSettings = { settings.export() },
+        importSettings = { settings.import(it) },
+    )
     val playbackResolver = PlaybackResolver()
     val drmTokenClient = DrmTokenClient(httpClient)
 }
