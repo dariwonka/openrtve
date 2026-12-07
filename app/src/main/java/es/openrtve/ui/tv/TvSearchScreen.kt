@@ -81,8 +81,6 @@ fun TvSearchScreen(
     isRemovalUnlocked: () -> Boolean,
     onUnlockRemoval: () -> Unit,
     reselectRequest: Int = 0,
-    /** Sube cuando hay que abrir el campo de escritura con el teclado (el cursor llegó a la lupa). */
-    editTick: Int = 0,
 ) {
     var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
     var pinFor by remember { mutableStateOf<CatalogItem?>(null) }
@@ -148,7 +146,7 @@ fun TvSearchScreen(
                     onQueryChange = viewModel::setQuery,
                     // "Buscar" en el teclado lleva a los resultados, como abajo en el mando.
                     onSearch = { focusManager.moveFocus(FocusDirection.Down) },
-                    reselectRequest = reselectRequest + editTick,
+                    reselectRequest = reselectRequest,
                 )
             }
             when {

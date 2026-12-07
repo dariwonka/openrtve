@@ -85,6 +85,7 @@ internal fun TvTopBar(
     onSettings: () -> Unit,
     onSvt: () -> Unit = {},
     svtSelected: Boolean = false,
+    searchSelected: Boolean = false,
     /** Pasar el cursor por encima ya muestra el contenido (sin pulsar). */
     onSectionFocus: (ClanSection) -> Unit = {},
     onSvtFocus: () -> Unit = {},
@@ -132,7 +133,19 @@ internal fun TvTopBar(
         }
         Spacer(Modifier.weight(1f))
         SyncIndicator()
-        IconButton(onClick = { TabPreview.active = false; onSearch() }, modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
+        // La lupa, como los otros tres botones: blanca con el icono negro cuando es la pantalla actual.
+        IconButton(
+            onClick = { TabPreview.active = false; onSearch() },
+            modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() },
+            colors = if (searchSelected) androidx.tv.material3.IconButtonDefaults.colors(
+                containerColor = Color.White,
+                contentColor = Color.Black,
+                focusedContainerColor = Color.White,
+                focusedContentColor = Color.Black,
+                pressedContainerColor = Color.White,
+                pressedContentColor = Color.Black,
+            ) else androidx.tv.material3.IconButtonDefaults.colors(),
+        ) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
         IconButton(onClick = { TabPreview.active = false; onSettings() }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
         TvClock()
     }

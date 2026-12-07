@@ -72,8 +72,6 @@ fun TvApp(container: AppContainer) {
     val catalog by catalogViewModel.uiState.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(ClanSection.SERIES) }
     // Programa de SVT elegido en el buscador, pendiente de abrirse en su pantalla.
-    // Sube cada vez que el cursor llega a la lupa: el buscador abre su campo y el teclado.
-    var searchEditTick by remember { mutableIntStateOf(0) }
     var svtOpenRequest by remember { mutableStateOf<String?>(null) }
     var svtListVersion by remember { mutableIntStateOf(0) }
     val svtPrograms by produceSvtPrograms(context, container, svtListVersion)
@@ -166,11 +164,11 @@ fun TvApp(container: AppContainer) {
                     if (destination != GlobalDestination.Svt) actions.openSvt()
                 },
                 svtSelected = destination == GlobalDestination.Svt,
+                searchSelected = destination == null && nav.tab == Tab.SEARCH,
                 onSectionFocus = previewSection,
                 onSearchFocus = {
                     if (destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH)) {
                         TabPreview.active = true
-                        searchEditTick++
                         navigation.selectTab(Tab.SEARCH)
                     }
                 },
@@ -209,7 +207,6 @@ fun TvApp(container: AppContainer) {
                             isRemovalUnlocked = { container.removalUnlocked },
                             onUnlockRemoval = { container.removalUnlocked = true },
                             reselectRequest = nav.rootRequests.getValue(Tab.SEARCH),
-                            editTick = searchEditTick,
                         ) else TvCatalogScreen(
                             state = catalog,
                             section = section,
