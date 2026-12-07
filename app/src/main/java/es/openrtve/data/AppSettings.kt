@@ -44,9 +44,9 @@ class AppSettings(context: Context) {
 
     /** Los ajustes como JSON, para la copia de seguridad. */
     fun export(): String = kotlinx.serialization.json.buildJsonObject {
-        put("maxVideoHeight", current.maxVideoHeight)
-        put("subtitlesByDefault", current.subtitlesByDefault)
-        put("dimLevel", current.dimLevel)
+        put("maxVideoHeight", kotlinx.serialization.json.JsonPrimitive(current.maxVideoHeight))
+        put("subtitlesByDefault", kotlinx.serialization.json.JsonPrimitive(current.subtitlesByDefault))
+        put("dimLevel", kotlinx.serialization.json.JsonPrimitive(current.dimLevel))
     }.toString()
 
     /** Aplica unos ajustes de la copia de seguridad; lo que falte se queda como está. */
