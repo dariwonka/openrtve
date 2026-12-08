@@ -188,7 +188,7 @@ fun TvApp(container: AppContainer) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 DestinationHost(nav, navigation) { current ->
                     ProvideScreenInitialFocus { when (current) {
-                        is Destination.Program -> if (Boing.isBoing(current.item.id)) TvBoingScreen(container, current.item, onMessage = actions.showMessage) else if (current.item.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) TvPlutoScreen(container, current.item, onMessage = actions.showMessage) else TvProgramScreen(
+                        is Destination.Program -> if (es.openrtve.ui.TitleFolders.isFolder(current.item.id)) TvFolderScreen(container, current.item, catalog.folders[current.item.id].orEmpty(), onPlay = actions.playItem) else if (Boing.isBoing(current.item.id)) TvBoingScreen(container, current.item, onMessage = actions.showMessage) else if (current.item.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) TvPlutoScreen(container, current.item, onMessage = actions.showMessage) else TvProgramScreen(
                             repository = repository,
                             history = container.watchHistory,
                             program = current.item,
@@ -210,7 +210,7 @@ fun TvApp(container: AppContainer) {
                                     else -> actions.openItem(item)
                                 }
                             },
-                            localTitles = catalog.catalog.series + catalog.catalog.movies,
+                            localTitles = catalog.catalog.series + catalog.catalog.movies + catalog.folders.values.flatten(),
                             svtTitles = svtPrograms.map { it.asItem() },
                             knownIds = catalog.knownIds,
                             pinnedIds = catalog.pinnedIds,

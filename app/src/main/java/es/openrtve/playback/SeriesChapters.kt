@@ -40,3 +40,23 @@ suspend fun resolveStream(container: AppContainer, item: CatalogItem): es.openrt
         else -> container.playbackResolver.resolve(item) as? es.openrtve.domain.PlaybackDecision.Ready
     }
 }
+
+/**
+ * Todos los capítulos de una serie, sin tope de páginas razonable: la lista de RTVE llega por páginas y aquí se
+ * piden todas (hasta 10), porque una carpeta junta los vídeos de varias series. Boing y Pluto devuelven la lista entera.
+ */
+suspend fun loadAllChapters(container: AppContainer, series: CatalogItem): List<CatalogItem> = withContext(Dispatchers.IO) {
+    if (Boing.isBoing(series.id) || series.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) return@withContext loadSeriesChapters(container, series)
+    val order = runCatching { container.catalogRepository.loadProgram(series.id).value.episodeOrder() }.getOrDefault(EpisodeOrder.NEWEST_FIRST)
+    val all = mutableListOf<CatalogItem>()
+    var page = 1
+    while (page <= MAX_FOLDER_PAGES) {
+        val result = runCatching { container.catalogRepository.loadProgramVideos(series.id, page = page, order = order).value }.getOrNull() ?: break
+        all += result.items
+        if (!result.hasMore) break
+        page++
+    }
+    all.filter { it.durationMs?.let { ms -> ms >= es.openrtve.ui.EPISODE_MIN_MS } != false }
+}
+
+private const val MAX_FOLDER_PAGES = 10

@@ -49,6 +49,47 @@ data class ClanCatalog(
     }
 }
 
+/**
+ * Carpetas de Series que reúnen todo lo del catálogo (series y películas, de cualquier plataforma) cuyo título
+ * lleve la palabra, sea cual sea lo que haya detrás (un punto, un espacio, una letra, un número…).
+ * Dentro de la carpeta no hay más carpetas: salen directamente los vídeos.
+ */
+class TitleFolder(val id: String, val name: String, private val word: Regex) {
+    fun matches(item: CatalogItem): Boolean = word.containsMatchIn(item.title.plainText())
+}
+
+object TitleFolders {
+    const val PREFIX = "collection:"
+
+    val all: List<TitleFolder> = listOf(
+        TitleFolder(PREFIX + "hot-wheels", "Hot Wheels", Regex("hot\\s*wheels")),
+        TitleFolder(PREFIX + "monster-high", "Monster High", Regex("monster\\s*high")),
+        // La palabra es "lunni": también cubre Lunnis, Lunni… pero no se busca "lunnis".
+        TitleFolder(PREFIX + "lunnis", "Lunnis", Regex("lunni")),
+    )
+
+    fun isFolder(id: String) = id.startsWith(PREFIX)
+
+    /** Qué carpeta se queda con cada título; solo salen las que tienen algo. */
+    fun group(items: List<CatalogItem>): Map<String, List<CatalogItem>> {
+        val real = items.filter { !isFolder(it.id) }
+        return all.associate { folder -> folder.id to real.filter(folder::matches).distinctBy { it.id } }.filterValues { it.isNotEmpty() }
+    }
+
+    /** La carpeta como un título más de Series, con la imagen del primer título que la tenga. */
+    fun item(id: String, members: List<CatalogItem>): CatalogItem {
+        val folder = all.first { it.id == id }
+        val withImage = members.firstOrNull { it.imageUrl != null }
+        return CatalogItem(
+            id = id, playbackId = null, assetId = null, title = folder.name, subtitle = null,
+            imageUrl = withImage?.imageUrl, kind = ContentKind.PROGRAM, allowedInCountry = null,
+            loginRequired = false, paid = false, drm = false,
+        )
+    }
+}
+
+private fun String.plainText(): String = Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(DIACRITICS, "")
+
 /** Una fila de la portada ya descargada: su título editorial y sus piezas. */
 data class LoadedRow(
     val title: String,
@@ -172,6 +213,8 @@ data class ClanCatalogUiState(
     val pinnedIds: Set<String> = emptySet(),
     /** Series con la estrella en rojo: ningún capítulo funcionaba. */
     val brokenIds: Set<String> = emptySet(),
+    /** Lo que hay dentro de cada carpeta de Series (id de la carpeta → títulos que la forman). */
+    val folders: Map<String, List<CatalogItem>> = emptyMap(),
     /** Ids de todo lo que ya está en la base de datos (series y películas). */
     val knownIds: Set<String> = emptySet(),
     /** Hay algo definitivo que enseñar: hasta entonces se ve la pantalla de inicio. */
@@ -412,12 +455,22 @@ class ClanCatalogViewModel(
     }
 
     private fun publish() {
-        val catalog = ClanCatalog(stored.series.pinnedFirst().keepingHead(headSeries), stored.movies.pinnedFirst().keepingHead(headMovies))
+        // Lo que cae en una carpeta (Hot Wheels, Monster High, Lunnis) sale en Series como la carpeta; si se elimina, vuelve suelto.
+        val groups = TitleFolders.group(stored.series + stored.movies).filterKeys { it !in stored.removed }
+        val grouped = groups.values.flatten().mapTo(HashSet()) { it.id }
+        val folderItems = groups.map { (id, members) -> TitleFolders.item(id, members) }
+        folderItems.forEach { known[it.id] = it }
+        // La carpeta sube con los anclados si alguno de los suyos lo está.
+        val view = stored.copy(pinned = stored.pinned + groups.filterValues { m -> m.any { it.id in stored.pinned } }.keys)
+        val seriesBase = stored.series.filter { it.id !in grouped && !TitleFolders.isFolder(it.id) }
+        val series = if (folderItems.isEmpty()) seriesBase else (seriesBase + folderItems).alphabetical()
+        val movies = stored.movies.filter { it.id !in grouped }
+        val catalog = ClanCatalog(series.pinnedFirst(view).keepingHead(headSeries), movies.pinnedFirst(view).keepingHead(headMovies))
         val removedTitles = stored.removed.keys.map { id ->
             RemovedTitle(id, (stored.removedItems.firstOrNull { it.id == id } ?: known[id])?.title)
         }.sortedWith(compareBy({ it.name == null }, { it.name?.lowercase() }))
         mutableUiState.update {
-            it.copy(catalog = catalog, pinnedIds = stored.pinned, brokenIds = stored.broken, knownIds = (stored.series + stored.movies).map { t -> t.id }.toSet(), removed = removedTitles)
+            it.copy(catalog = catalog, folders = groups, pinnedIds = view.pinned, brokenIds = stored.broken, knownIds = (stored.series + stored.movies).map { t -> t.id }.toSet(), removed = removedTitles)
         }
     }
 
