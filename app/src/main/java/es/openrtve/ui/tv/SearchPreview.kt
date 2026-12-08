@@ -122,6 +122,9 @@ internal class SearchPreview(context: Context, private val container: AppContain
     }
 }
 
+/** La vista previa de los capítulos de un contenido abierto desde el buscador; `null` en el resto de pantallas. */
+internal val LocalSearchPreview = androidx.compose.runtime.staticCompositionLocalOf<SearchPreview?> { null }
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun rememberSearchPreview(container: AppContainer): SearchPreview {
@@ -129,6 +132,13 @@ internal fun rememberSearchPreview(container: AppContainer): SearchPreview {
     val scope = rememberCoroutineScope()
     val preview = remember(container) { SearchPreview(context, container, scope) }
     DisposableEffect(preview) { onDispose { preview.release() } }
+    // Al salir a otra pantalla (el reproductor, por ejemplo) la vista previa se para.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(preview, lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) preview.show(null) }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     return preview
 }
 

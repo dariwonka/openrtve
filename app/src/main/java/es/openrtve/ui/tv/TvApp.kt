@@ -146,8 +146,12 @@ fun TvApp(container: AppContainer) {
             if (navigation.state.value.current != null) navigation.selectTab(Tab.HOME)
         }
     }
+    // Lo que se abre desde el buscador (una serie, un programa de SVT) también enseña los capítulos en movimiento.
+    var openedFromSearch by remember { mutableStateOf(false) }
+    LaunchedEffect(destination) { if (destination == null) openedFromSearch = false }
+    val episodePreview = if (openedFromSearch) rememberSearchPreview(container) else null
     Box(Modifier.fillMaxSize()) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds, LocalSearchPreview provides episodePreview) {
     ProvideClock {
         Column(
             Modifier
@@ -193,6 +197,7 @@ fun TvApp(container: AppContainer) {
                             container = container,
                             repository = repository,
                             onOpenItem = { item ->
+                                openedFromSearch = true
                                 when {
                                     item.id.startsWith("svt:") -> { svtOpenRequest = item.id.removePrefix("svt:"); actions.openSvt() }
                                     item.kind == ContentKind.VIDEO -> actions.play(item)
