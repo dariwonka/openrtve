@@ -18,14 +18,14 @@ class PlutoTest {
     fun `only kids categories are kept, series and movies, without repeats`() {
         val body = """{"categories":[
             {"name":"Infantil","items":[
-              {"_id":"s1","name":"Willy Fog","type":"series","covers":[{"aspectRatio":"2:3","url":"p"},{"aspectRatio":"16:9","url":"w"}]},
+              {"_id":"s1","name":"Willy Fog","type":"series","covers":[{"aspectRatio":"2:3","url":"https://x.test/p.jpg"},{"aspectRatio":"16:9","url":"https://x.test/w.jpg"}]},
               {"_id":"m1","name":"Peli","type":"movie"},
               {"id":"x","name":"Otro","type":"live"}]},
             {"name":"Acción","items":[{"_id":"a1","name":"Rambo","type":"movie"}]},
             {"name":"Dibujos","items":[{"_id":"s1","name":"Willy Fog","type":"series"}]}]}"""
         val titles = Pluto.parseKids(body)
         assertEquals(listOf("s1", "m1"), titles.map { it.id })
-        assertEquals("w", titles[0].image)
+        assertEquals("https://x.test/w.jpg", titles[0].image)
         assertTrue(titles[0].isSeries)
         assertTrue(!titles[1].isSeries)
         assertEquals(emptyList<PlutoTitle>(), Pluto.parseKids("{"))
