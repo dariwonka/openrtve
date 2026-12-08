@@ -52,7 +52,14 @@ class PlutoTest {
         val titles = Pluto.parseKids(body).associateBy { it.id }
         assertEquals("https://x.test/f.jpg", titles.getValue("a").image)
         assertEquals("https://images.pluto.tv/series/b/f.jpg", titles.getValue("b").image)
-        assertEquals("https://images.pluto.tv/series/c/featuredImage.jpg", titles.getValue("c").image)
+        assertNull(titles.getValue("c").image)
+        with(Pluto) { assertEquals("https://images.pluto.tv/series/c/featuredImage.jpg", titles.getValue("c").asItem().imageUrl) }
         assertNull(titles.getValue("d").image)
+    }
+
+    @Test
+    fun `http images are upgraded to https`() {
+        val body = """{"categories":[{"name":"Kids","items":[{"_id":"a","name":"A","type":"series","covers":[{"aspectRatio":"16:9","url":"http://images.pluto.tv/a.jpg"}]}]}]}"""
+        assertEquals("https://images.pluto.tv/a.jpg", Pluto.parseKids(body).single().image)
     }
 }

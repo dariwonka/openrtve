@@ -54,7 +54,7 @@ object Pluto {
      * (`covers`, `images`, `featuredImage`, `thumbnail`…), con la dirección entera o solo la ruta, así que se
      * recorre todo el elemento y se elige la imagen apaisada si la hay. [fallback] es la última opción.
      */
-    private fun image(item: JsonObject, fallback: String? = null): String? {
+    private fun image(item: JsonObject): String? {
         val found = mutableListOf<Pair<String, String>>()
         fun walk(e: JsonElement, trail: String) {
             when (e) {
@@ -80,10 +80,11 @@ object Pluto {
             .filter { (url, _) -> url.startsWith("http") || url.startsWith("/") }
             .maxByOrNull { (_, where) -> if (LANDSCAPE.containsMatchIn(where)) 1 else 0 }
             ?.first
+        // Android no carga imágenes por http (solo https), y Pluto a veces las da así.
         return when {
-            best == null -> fallback
+            best == null -> null
             best.startsWith("/") -> IMAGE_HOST + best
-            else -> best
+            else -> best.replaceFirst("http://", "https://")
         }
     }
 
@@ -98,7 +99,7 @@ object Pluto {
                 val title = item["name"].text() ?: return@mapNotNull null
                 val type = item["type"].text().orEmpty()
                 if (type != "series" && type != "movie") return@mapNotNull null
-                PlutoTitle(id, title, image(item, if (type == "series") "$IMAGE_HOST/series/$id/featuredImage.jpg" else null), isSeries = type == "series")
+                PlutoTitle(id, title, image(item), isSeries = type == "series")
             }
             .distinctBy { it.id }
     }.getOrDefault(emptyList())
@@ -135,7 +136,8 @@ object Pluto {
 
     fun PlutoTitle.asItem() = CatalogItem(
         id = PREFIX + id, playbackId = if (isSeries) null else id, assetId = null, title = title, subtitle = null,
-        imageUrl = image, kind = if (isSeries) ContentKind.PROGRAM else ContentKind.VIDEO, allowedInCountry = null,
+        // Sin carátula en la respuesta, la ruta habitual de Pluto para las series.
+        imageUrl = image ?: if (isSeries) "$IMAGE_HOST/series/$id/featuredImage.jpg" else null, kind = if (isSeries) ContentKind.PROGRAM else ContentKind.VIDEO, allowedInCountry = null,
         loginRequired = false, paid = false, drm = false,
     )
 
@@ -164,25 +166,25 @@ class PlutoApi(private val client: OkHttpClient) {
         return fresh
     }
 
+    /** Las dos versiones de la API (la nueva y la antigua); de la segunda salen las imágenes que falten en la primera. */
+    private fun both(path: String, query: String, token: String): List<String?> = listOf(
+        "https://service-vod.clusters.pluto.tv/v4/vod/$path?$query",
+        "https://api.pluto.tv/v3/vod/$path?$query&includeItems=true&deviceType=web",
+    ).map { get(it, token) }
+
     /** Lo infantil del catálogo bajo demanda; `null` si no se pudo pedir. */
     fun kids(): List<PlutoTitle>? {
         val s = session() ?: return null
-        val query = "includeItems=true&offset=1000&page=1&sid=$sid&deviceId=$deviceId"
-        for (base in listOf("https://service-vod.clusters.pluto.tv/v4/vod/categories", "https://api.pluto.tv/v3/vod/categories")) {
-            val titles = get("$base?$query", s.token)?.let(Pluto::parseKids).orEmpty()
-            if (titles.isNotEmpty()) return titles
-        }
-        return null
+        val lists = both("categories", "includeItems=true&offset=1000&page=1&sid=$sid&deviceId=$deviceId", s.token).map { it?.let(Pluto::parseKids).orEmpty() }
+        val images = lists.flatten().filter { it.image != null }.associate { it.id to it.image }
+        return lists.firstOrNull { it.isNotEmpty() }?.map { it.copy(image = it.image ?: images[it.id]) }
     }
 
     fun episodes(seriesId: String): List<PlutoEpisode>? {
         val s = session() ?: return null
-        val query = "offset=1000&page=1&sid=$sid&deviceId=$deviceId"
-        for (base in listOf("https://service-vod.clusters.pluto.tv/v4/vod/series/$seriesId/seasons", "https://api.pluto.tv/v3/vod/series/$seriesId/seasons")) {
-            val list = get("$base?$query", s.token)?.let(Pluto::parseEpisodes).orEmpty()
-            if (list.isNotEmpty()) return list
-        }
-        return null
+        val lists = both("series/$seriesId/seasons", "offset=1000&page=1&sid=$sid&deviceId=$deviceId", s.token).map { it?.let(Pluto::parseEpisodes).orEmpty() }
+        val images = lists.flatten().filter { it.image != null }.associate { it.id to it.image }
+        return lists.firstOrNull { it.isNotEmpty() }?.map { it.copy(image = it.image ?: images[it.id]) }
     }
 
     fun decision(id: String, title: String) = session()?.let { Pluto.decision(it, id, title) }
