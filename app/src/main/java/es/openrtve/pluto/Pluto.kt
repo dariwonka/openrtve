@@ -50,6 +50,19 @@ object Pluto {
     private val LANDSCAPE = Regex("(?i)16:9|landscape|featured|tile|carousel|hero|thumbnail")
 
     /**
+     * La dirección que Pluto da (`http://api.pluto.tv/v3/images/series/…/poster.jpg`) no sirve la imagen: está en
+     * `images.pluto.tv` con la misma ruta sin `/v3/images`. Además Android solo carga https, y se pide pequeña.
+     */
+    internal fun imageUrl(raw: String): String {
+        var url = raw.replaceFirst("http://", "https://")
+        val marker = url.indexOf("/v3/images")
+        if (marker >= 0) url = IMAGE_HOST + url.substring(marker + "/v3/images".length)
+        else if (url.startsWith("/")) url = IMAGE_HOST + url
+        if (url.startsWith(IMAGE_HOST) && !url.contains('?')) url += "?h=360&w=640"
+        return url
+    }
+
+    /**
      * La carátula de un elemento. Pluto la guarda de formas distintas según la versión de su API
      * (`covers`, `images`, `featuredImage`, `thumbnail`…), con la dirección entera o solo la ruta, así que se
      * recorre todo el elemento y se elige la imagen apaisada si la hay. [fallback] es la última opción.
@@ -80,12 +93,7 @@ object Pluto {
             .filter { (url, _) -> url.startsWith("http") || url.startsWith("/") }
             .maxByOrNull { (_, where) -> if (LANDSCAPE.containsMatchIn(where)) 1 else 0 }
             ?.first
-        // Android no carga imágenes por http (solo https), y Pluto a veces las da así.
-        return when {
-            best == null -> null
-            best.startsWith("/") -> IMAGE_HOST + best
-            else -> best.replaceFirst("http://", "https://")
-        }
+        return best?.let(::imageUrl)
     }
 
     /** Las series y películas de las categorías infantiles, sin repetir. */
@@ -137,7 +145,7 @@ object Pluto {
     fun PlutoTitle.asItem() = CatalogItem(
         id = PREFIX + id, playbackId = if (isSeries) null else id, assetId = null, title = title, subtitle = null,
         // Sin carátula en la respuesta, la ruta habitual de Pluto para las series.
-        imageUrl = image ?: if (isSeries) "$IMAGE_HOST/series/$id/featuredImage.jpg" else null, kind = if (isSeries) ContentKind.PROGRAM else ContentKind.VIDEO, allowedInCountry = null,
+        imageUrl = image ?: if (isSeries) imageUrl("$IMAGE_HOST/series/$id/featuredImage.jpg") else null, kind = if (isSeries) ContentKind.PROGRAM else ContentKind.VIDEO, allowedInCountry = null,
         loginRequired = false, paid = false, drm = false,
     )
 

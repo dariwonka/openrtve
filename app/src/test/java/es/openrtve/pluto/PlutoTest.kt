@@ -51,15 +51,22 @@ class PlutoTest {
             {"_id":"d","name":"D","type":"movie"}]}]}"""
         val titles = Pluto.parseKids(body).associateBy { it.id }
         assertEquals("https://x.test/f.jpg", titles.getValue("a").image)
-        assertEquals("https://images.pluto.tv/series/b/f.jpg", titles.getValue("b").image)
+        assertEquals("https://images.pluto.tv/series/b/f.jpg?h=360&w=640", titles.getValue("b").image)
         assertNull(titles.getValue("c").image)
-        with(Pluto) { assertEquals("https://images.pluto.tv/series/c/featuredImage.jpg", titles.getValue("c").asItem().imageUrl) }
+        with(Pluto) { assertEquals("https://images.pluto.tv/series/c/featuredImage.jpg?h=360&w=640", titles.getValue("c").asItem().imageUrl) }
         assertNull(titles.getValue("d").image)
     }
 
     @Test
     fun `http images are upgraded to https`() {
         val body = """{"categories":[{"name":"Kids","items":[{"_id":"a","name":"A","type":"series","covers":[{"aspectRatio":"16:9","url":"http://images.pluto.tv/a.jpg"}]}]}]}"""
-        assertEquals("https://images.pluto.tv/a.jpg", Pluto.parseKids(body).single().image)
+        assertEquals("https://images.pluto.tv/a.jpg?h=360&w=640", Pluto.parseKids(body).single().image)
+    }
+
+    @Test
+    fun `api image addresses move to the image host`() {
+        assertEquals("https://images.pluto.tv/series/s/poster.jpg?h=360&w=640", Pluto.imageUrl("http://api.pluto.tv/v3/images/series/s/poster.jpg"))
+        assertEquals("https://images.pluto.tv/episodes/e/thumb.jpg?h=360&w=640", Pluto.imageUrl("/v3/images/episodes/e/thumb.jpg"))
+        assertEquals("https://otro.test/a.jpg", Pluto.imageUrl("https://otro.test/a.jpg"))
     }
 }
