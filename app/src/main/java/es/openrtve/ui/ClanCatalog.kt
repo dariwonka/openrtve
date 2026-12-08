@@ -238,6 +238,8 @@ class ClanCatalogViewModel(
     private val extraNotSeries: Set<String> = emptySet(),
     /** Series nuevas de esas plataformas: recibe los ids ya conocidos y devuelve solo las que no lo eran. */
     private val discoverExtra: suspend (known: Set<String>) -> List<CatalogItem> = { emptyList() },
+    /** Duración de una película de otra plataforma (Boing) cuando el listado no la trae; las de RTVE se piden a RTVE. */
+    private val durationOf: suspend (CatalogItem) -> Long? = { null },
     /** Contenido de otras plataformas que se pide en cada apertura (Pluto TV): lo de ahora, sin anclar; lo que ya no está, se quita. */
     private val fetchExtra: suspend () -> List<CatalogItem> = { emptyList() },
     /** Con una descarga completa más reciente que esto no se vuelve a descargar al abrir; 0 = siempre. */
@@ -453,14 +455,14 @@ class ClanCatalogViewModel(
             forceSync = false
             if (recent) {
                 mutableUiState.update { it.copy(isLoading = false, ready = true) }
-                scanJob = viewModelScope.launch { scanForFilms() }
+                scanJob = viewModelScope.launch { scanForFilms(); fillMovieDurations() }
                 return@launch
             }
             try {
                 val result = SyncActivity.track { download() }
                 merge(result)
                 mutableUiState.update { it.copy(isLoading = false, ready = true) }
-                scanJob = viewModelScope.launch { scanForFilms() }
+                scanJob = viewModelScope.launch { scanForFilms(); fillMovieDurations() }
                 viewModelScope.launch { discoverExtraSeries() }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -488,6 +490,29 @@ class ClanCatalogViewModel(
         persist()
     }
 
+    /** Las películas sin duración la piden ahora (de pocas en pocas) y se guardan: así todas enseñan cuánto duran. */
+    private suspend fun fillMovieDurations() {
+        val missing = stored.movies.filter { (it.durationMs ?: 0L) <= 0L }
+        if (missing.isEmpty()) return
+        val permits = Semaphore(MAX_PARALLEL_SCANS)
+        for (batch in missing.chunked(SCAN_BATCH)) {
+            val found = coroutineScope {
+                batch.map { item ->
+                    async {
+                        permits.withPermit {
+                            val ms = runCatching { durationOf(item) ?: if (':' !in item.id) repository.loadVideoDuration(item.id) else null }.getOrNull()
+                            item.id to ms?.takeIf { it > 0L }
+                        }
+                    }
+                }.awaitAll()
+            }.filter { it.second != null }.toMap()
+            if (found.isEmpty()) continue
+            stored = stored.copy(movies = stored.movies.map { m -> found[m.id]?.let { m.copy(durationMs = it) } ?: m })
+            persist()
+            publish()
+        }
+    }
+
     /**
      * Lo que Pluto TV tiene ahora: sustituye a lo que había de Pluto en la copia (sus carátulas y su oferta cambian)
      * y no se ancla. Lo eliminado a mano no vuelve. Si Pluto no responde, la copia se queda como estaba.
@@ -504,6 +529,7 @@ class ClanCatalogViewModel(
         stored = stored.copy(series = series, movies = movies)
         persist()
         publish()
+        fillMovieDurations()
     }
 
     /** Series nuevas de Boing: entran ancladas delante, como las novedades de RTVE, y salen en la próxima apertura. */

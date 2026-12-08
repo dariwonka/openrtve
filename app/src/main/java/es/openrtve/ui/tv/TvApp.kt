@@ -67,6 +67,11 @@ fun TvApp(container: AppContainer) {
             extraNotSeries = Boing.MOVIE_CONTAINERS.map { Boing.PREFIX + it }.toSet(),
             discoverExtra = { known -> discoverBoing(container, known) },
             fetchExtra = { fetchPluto(container) },
+            durationOf = { item ->
+                if (!Boing.isBoing(item.id)) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    item.playbackId?.let { container.boingApi.video(it) }?.let(Boing::parseVideoInfo)?.first?.takeIf { it > 0 }?.let { it * 1000L }
+                }
+            },
             syncFreshMs = es.openrtve.ui.SYNC_FRESH_MS,
         ) } },
     )

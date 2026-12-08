@@ -41,6 +41,9 @@ interface CatalogRepository {
     /** Siguiente episodio según RTVE (`videos/{id}/next.json`), o `null` si no hay. */
     suspend fun loadNextVideo(videoId: String): CatalogItem?
 
+    /** Duración de un vídeo en milisegundos (`videos/{id}.json`), o `null` si no se conoce. */
+    suspend fun loadVideoDuration(videoId: String): Long? = null
+
     /** Miniaturas para la barra de progreso, o `null` si el vídeo no las tiene. */
 
     /**
@@ -142,6 +145,9 @@ class DefaultCatalogRepository(
 
     override suspend fun loadNextVideo(videoId: String): CatalogItem? =
         fetchParsed("$VIDEOS_BASE/${encode(videoId)}/next.json") { parser.parseVideoPage(it).items.firstOrNull() }
+
+    override suspend fun loadVideoDuration(videoId: String): Long? =
+        runCatching { fetchParsed("$VIDEOS_BASE/${encode(videoId)}.json") { parser.parseVideoPage(it).items.firstOrNull()?.durationMs } }.getOrNull()
 
     override suspend fun loadProgramVideos(
         programId: String,

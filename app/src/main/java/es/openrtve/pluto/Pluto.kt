@@ -107,7 +107,7 @@ object Pluto {
                 val title = item["name"].text() ?: return@mapNotNull null
                 val type = item["type"].text().orEmpty()
                 if (type != "series" && type != "movie") return@mapNotNull null
-                PlutoTitle(id, title, image(item), isSeries = type == "series", seconds = ((item["duration"].int() ?: item["originalContentDuration"].int() ?: 0) / 1000))
+                PlutoTitle(id, title, image(item), isSeries = type == "series", seconds = ((item["duration"].int() ?: item["originalContentDuration"].int() ?: 0) / 1000).takeIf { it > 0 } ?: (item["allotment"].int() ?: 0))
             }
             .distinctBy { it.id }
     }.getOrDefault(emptyList())
