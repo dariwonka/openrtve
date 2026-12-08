@@ -44,11 +44,47 @@ object Pluto {
         PlutoSession(token, stitcher.trimEnd('/'), root["stitcherParams"].text().orEmpty().trimStart('?', '&'))
     }.getOrNull()
 
-    private fun image(item: JsonObject): String? {
-        val covers = item["covers"].arr()?.mapNotNull { it.obj() }.orEmpty()
-        return (covers.firstOrNull { it["aspectRatio"].text() == "16:9" } ?: covers.firstOrNull())?.get("url").text()
-            ?: item["featuredImage"].obj()?.get("path").text()
-            ?: item["thumbnail"].obj()?.get("path").text()
+    private const val IMAGE_HOST = "https://images.pluto.tv"
+    private val IMAGE_KEYS = setOf("url", "path", "src", "imageUrl", "image")
+    private val IMAGE_FILE = Regex("(?i)\\.(jpe?g|png|webp)(\\?|$)")
+    private val LANDSCAPE = Regex("(?i)16:9|landscape|featured|tile|carousel|hero|thumbnail")
+
+    /**
+     * La carátula de un elemento. Pluto la guarda de formas distintas según la versión de su API
+     * (`covers`, `images`, `featuredImage`, `thumbnail`…), con la dirección entera o solo la ruta, así que se
+     * recorre todo el elemento y se elige la imagen apaisada si la hay. [fallback] es la última opción.
+     */
+    private fun image(item: JsonObject, fallback: String? = null): String? {
+        val found = mutableListOf<Pair<String, String>>()
+        fun walk(e: JsonElement, trail: String) {
+            when (e) {
+                is JsonObject -> {
+                    val hint = listOf("aspectRatio", "type", "name", "ratio", "kind").mapNotNull { e[it].text() }.joinToString(" ")
+                    e.forEach { (key, value) ->
+                        if (value is JsonPrimitive && value.isString) {
+                            val text = value.content
+                            if ((key in IMAGE_KEYS || IMAGE_FILE.containsMatchIn(text)) && (IMAGE_FILE.containsMatchIn(text) || text.contains("pluto") || key == "path")) {
+                                found += text to "$trail/$key $hint"
+                            }
+                        } else {
+                            walk(value, "$trail/$key")
+                        }
+                    }
+                }
+                is JsonArray -> e.forEach { walk(it, trail) }
+                else -> Unit
+            }
+        }
+        walk(item, "")
+        val best = found
+            .filter { (url, _) -> url.startsWith("http") || url.startsWith("/") }
+            .maxByOrNull { (_, where) -> if (LANDSCAPE.containsMatchIn(where)) 1 else 0 }
+            ?.first
+        return when {
+            best == null -> fallback
+            best.startsWith("/") -> IMAGE_HOST + best
+            else -> best
+        }
     }
 
     /** Las series y películas de las categorías infantiles, sin repetir. */
@@ -62,7 +98,7 @@ object Pluto {
                 val title = item["name"].text() ?: return@mapNotNull null
                 val type = item["type"].text().orEmpty()
                 if (type != "series" && type != "movie") return@mapNotNull null
-                PlutoTitle(id, title, image(item), isSeries = type == "series")
+                PlutoTitle(id, title, image(item, if (type == "series") "$IMAGE_HOST/series/$id/featuredImage.jpg" else null), isSeries = type == "series")
             }
             .distinctBy { it.id }
     }.getOrDefault(emptyList())

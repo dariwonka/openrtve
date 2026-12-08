@@ -41,4 +41,18 @@ class PlutoTest {
         assertEquals(600, episodes.last().seconds)
         assertEquals(2, episodes.last().season)
     }
+
+    @Test
+    fun `the cover is found whatever shape the api gives it`() {
+        val body = """{"categories":[{"name":"Kids","items":[
+            {"_id":"a","name":"A","type":"series","images":[{"type":"poster","url":"https://x.test/p.jpg"},{"type":"featuredImage","url":"https://x.test/f.jpg"}]},
+            {"_id":"b","name":"B","type":"series","featuredImage":{"path":"/series/b/f.jpg"}},
+            {"_id":"c","name":"C","type":"series"},
+            {"_id":"d","name":"D","type":"movie"}]}]}"""
+        val titles = Pluto.parseKids(body).associateBy { it.id }
+        assertEquals("https://x.test/f.jpg", titles.getValue("a").image)
+        assertEquals("https://images.pluto.tv/series/b/f.jpg", titles.getValue("b").image)
+        assertEquals("https://images.pluto.tv/series/c/featuredImage.jpg", titles.getValue("c").image)
+        assertNull(titles.getValue("d").image)
+    }
 }
