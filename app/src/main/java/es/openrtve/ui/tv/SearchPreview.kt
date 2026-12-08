@@ -19,6 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -41,6 +42,7 @@ import kotlinx.coroutines.withContext
  * se reutiliza. Una serie enseña su primer capítulo; una película o un vídeo, su comienzo.
  */
 @Stable
+@UnstableApi
 internal class SearchPreview(context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
     /** Clave de la miniatura que tiene (o va a tener) vídeo. */
     var key by mutableStateOf<String?>(null)
@@ -119,6 +121,7 @@ internal class SearchPreview(context: Context, private val container: AppContain
     }
 }
 
+@UnstableApi
 @Composable
 internal fun rememberSearchPreview(container: AppContainer): SearchPreview {
     val context = LocalContext.current
@@ -129,6 +132,7 @@ internal fun rememberSearchPreview(container: AppContainer): SearchPreview {
 }
 
 /** El vídeo encima de la carátula de [itemKey], solo si es la miniatura con vista previa. */
+@UnstableApi
 @Composable
 internal fun SearchPreviewVideo(preview: SearchPreview, itemKey: String, modifier: Modifier = Modifier) {
     // Montado en cuanto el cursor llega: el reproductor ya pinta el primer fotograma, transparente hasta entonces.
