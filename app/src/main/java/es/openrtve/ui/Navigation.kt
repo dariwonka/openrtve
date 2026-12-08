@@ -24,7 +24,6 @@ sealed interface Destination : AppDestination {
 sealed interface GlobalDestination : AppDestination {
     data object Settings : GlobalDestination
     data object Svt : GlobalDestination
-    data object Pluto : GlobalDestination
 }
 
 /** Mensajes efímeros que la UI muestra una vez y descarta. */
@@ -52,7 +51,6 @@ fun entryKey(tab: Tab, index: Int, generation: Int = 0): String = when {
 fun globalEntryKey(destination: GlobalDestination): String = when (destination) {
     GlobalDestination.Settings -> "global/settings"
     GlobalDestination.Svt -> "global/svt"
-    GlobalDestination.Pluto -> "global/pluto"
 }
 
 data class NavigationState(

@@ -66,6 +66,7 @@ fun TvApp(container: AppContainer) {
             extraMovies = container.boingCatalog.filter { Boing.isMovieContainer(it.guid) }.flatMap { s -> s.episodes.map { it.asMovie() } },
             extraNotSeries = Boing.MOVIE_CONTAINERS.map { Boing.PREFIX + it }.toSet(),
             discoverExtra = { known -> discoverBoing(container, known) },
+            fetchExtra = { fetchPluto(container) },
             syncFreshMs = es.openrtve.ui.SYNC_FRESH_MS,
         ) } },
     )
@@ -168,12 +169,6 @@ fun TvApp(container: AppContainer) {
                     if (destination != GlobalDestination.Svt) actions.openSvt()
                 },
                 svtSelected = destination == GlobalDestination.Svt,
-                onPluto = {
-                    focusFirstTick++
-                    if (destination != GlobalDestination.Pluto) actions.openPluto()
-                },
-                plutoSelected = destination == GlobalDestination.Pluto,
-                onPlutoFocus = { if (destination != GlobalDestination.Pluto && destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH && SearchFocusGuard.active())) { TabPreview.active = true; actions.openPluto() } },
                 searchSelected = destination == null && nav.tab == Tab.SEARCH,
                 settingsSelected = destination == GlobalDestination.Settings,
                 onSectionFocus = previewSection,
@@ -188,7 +183,7 @@ fun TvApp(container: AppContainer) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 DestinationHost(nav, navigation) { current ->
                     ProvideScreenInitialFocus { when (current) {
-                        is Destination.Program -> if (Boing.isBoing(current.item.id)) TvBoingScreen(container, current.item, onMessage = actions.showMessage) else TvProgramScreen(
+                        is Destination.Program -> if (Boing.isBoing(current.item.id)) TvBoingScreen(container, current.item, onMessage = actions.showMessage) else if (current.item.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) TvPlutoScreen(container, current.item, onMessage = actions.showMessage) else TvProgramScreen(
                             repository = repository,
                             history = container.watchHistory,
                             program = current.item,
@@ -197,7 +192,6 @@ fun TvApp(container: AppContainer) {
                             onQueue = container.playQueue::set,
                         )
                         GlobalDestination.Settings -> TvSettingsScreen(container, onMessage = actions.showMessage, removed = catalog.removed, onRestore = catalogViewModel::restore, onBackupRestored = catalogViewModel::reloadFromStore)
-                        GlobalDestination.Pluto -> TvPlutoScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick)
                         GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick, openRequest = svtOpenRequest, onOpenHandled = { svtOpenRequest = null })
                         // Dos raíces: el buscador y los títulos de Clan. Una serie abre su página; un vídeo se reproduce.
                         null -> if (nav.tab == Tab.SEARCH) TvSearchScreen(
@@ -276,6 +270,12 @@ fun TvApp(container: AppContainer) {
     }
     }
 }
+
+/** Lo infantil de Pluto TV (series y películas), tal como está ahora en su catálogo; vacío si no responde. */
+private suspend fun fetchPluto(container: AppContainer): List<es.openrtve.domain.CatalogItem> =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        container.plutoApi.kids().orEmpty().map { with(es.openrtve.pluto.Pluto) { it.asItem() } }
+    }
 
 /** Series de Boing que no se conocían: solo las que tienen algún capítulo (no juegos ni extras). */
 private suspend fun discoverBoing(container: AppContainer, known: Set<String>): List<es.openrtve.domain.CatalogItem> =

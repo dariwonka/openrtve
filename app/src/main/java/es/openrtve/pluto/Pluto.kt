@@ -13,7 +13,7 @@ import okhttp3.Request
 import java.util.UUID
 
 /** Una serie o película infantil del catálogo bajo demanda de Pluto TV. */
-data class PlutoTitle(val id: String, val title: String, val image: String?, val isSeries: Boolean)
+data class PlutoTitle(val id: String, val title: String, val image: String?, val isSeries: Boolean, val seconds: Int = 0)
 
 data class PlutoEpisode(val id: String, val title: String, val image: String?, val season: Int, val number: Int, val seconds: Int)
 
@@ -30,7 +30,7 @@ object Pluto {
     private const val DEFAULT_STITCHER = "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv"
 
     /** Categorías con contenido para niños (los nombres los pone Pluto, en español). */
-    private val KIDS_CATEGORY = Regex("infantil|niñ|nino|kids|junior|dibujos|toons|peque|animaci|cartoon|familia|bebé|bebe", RegexOption.IGNORE_CASE)
+    private val KIDS_CATEGORY = Regex("infantil|niñ|nino|kids|junior|dibujos|toons|peque|animaci|cartoon|familia|bebé|bebe|barbie|monster high", RegexOption.IGNORE_CASE)
 
     private fun JsonElement?.obj() = this as? JsonObject
     private fun JsonElement?.arr() = this as? JsonArray
@@ -107,7 +107,7 @@ object Pluto {
                 val title = item["name"].text() ?: return@mapNotNull null
                 val type = item["type"].text().orEmpty()
                 if (type != "series" && type != "movie") return@mapNotNull null
-                PlutoTitle(id, title, image(item), isSeries = type == "series")
+                PlutoTitle(id, title, image(item), isSeries = type == "series", seconds = ((item["duration"].int() ?: item["originalContentDuration"].int() ?: 0) / 1000))
             }
             .distinctBy { it.id }
     }.getOrDefault(emptyList())
@@ -147,6 +147,7 @@ object Pluto {
         // Sin carátula en la respuesta, la ruta habitual de Pluto para las series.
         imageUrl = image ?: if (isSeries) imageUrl("$IMAGE_HOST/series/$id/featuredImage.jpg") else null, kind = if (isSeries) ContentKind.PROGRAM else ContentKind.VIDEO, allowedInCountry = null,
         loginRequired = false, paid = false, drm = false,
+        durationMs = seconds.takeIf { !isSeries && it > 0 }?.let { it * 1000L },
     )
 
     fun PlutoEpisode.asItem(seriesTitle: String) = CatalogItem(

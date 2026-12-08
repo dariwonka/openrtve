@@ -14,6 +14,9 @@ suspend fun loadSeriesChapters(container: AppContainer, series: CatalogItem): Li
         val guid = series.id.removePrefix(Boing.PREFIX)
         val episodes = container.boingApi.chapters(guid) ?: container.boingCatalog.firstOrNull { it.guid == guid }?.episodes.orEmpty()
         with(Boing) { episodes.ordered().map { it.asItem(series.id, series.title) } }
+    } else if (series.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) {
+        container.plutoApi.episodes(series.id.removePrefix(es.openrtve.pluto.Pluto.PREFIX)).orEmpty()
+            .map { with(es.openrtve.pluto.Pluto) { it.asItem(series.title).copy(programId = series.id) } }
     } else {
         val order = runCatching { container.catalogRepository.loadProgram(series.id).value.episodeOrder() }
             .getOrDefault(EpisodeOrder.NEWEST_FIRST)

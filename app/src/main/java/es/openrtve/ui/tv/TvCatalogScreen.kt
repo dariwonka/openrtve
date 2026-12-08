@@ -65,6 +65,7 @@ import es.openrtve.domain.CatalogItem
 import es.openrtve.domain.RowLayout
 import es.openrtve.ui.ClanCatalogUiState
 import es.openrtve.ui.ClanSection
+import es.openrtve.ui.durationLabel
 import es.openrtve.ui.RootReselectionEffect
 import es.openrtve.ui.text
 
@@ -85,9 +86,6 @@ internal fun TvTopBar(
     onSettings: () -> Unit,
     onSvt: () -> Unit = {},
     svtSelected: Boolean = false,
-    onPluto: () -> Unit = {},
-    plutoSelected: Boolean = false,
-    onPlutoFocus: () -> Unit = {},
     searchSelected: Boolean = false,
     settingsSelected: Boolean = false,
     /** Pasar el cursor por encima ya muestra el contenido (sin pulsar). */
@@ -99,12 +97,10 @@ internal fun TvTopBar(
     val seriesButton = remember { FocusRequester() }
     val moviesButton = remember { FocusRequester() }
     val svtButton = remember { FocusRequester() }
-    val plutoButton = remember { FocusRequester() }
     val searchButton = remember { FocusRequester() }
     val gearButton = remember { FocusRequester() }
     // Al volver a la barra desde el contenido, el cursor va al botón del contenido que se está viendo.
     val current by rememberUpdatedState(Triple(section, svtSelected, 0))
-    val onPlutoScreen by rememberUpdatedState(plutoSelected)
     val onSearchScreen by rememberUpdatedState(searchSelected)
     val onSettingsScreen by rememberUpdatedState(settingsSelected)
     Row(
@@ -117,7 +113,6 @@ internal fun TvTopBar(
                 enter = {
                     when {
                         onSearchScreen -> searchButton
-                        onPlutoScreen -> plutoButton
                         onSettingsScreen -> gearButton
                         current.first == ClanSection.SERIES -> seriesButton
                         current.first == ClanSection.MOVIES -> moviesButton
@@ -143,10 +138,6 @@ internal fun TvTopBar(
         TvChoiceButton("SVT Barn", svtSelected, Modifier.focusRequester(svtButton), onFocused = onSvtFocus, whiteWhenSelected = true) {
             TabPreview.active = false
             onSvt()
-        }
-        TvChoiceButton("Pluto TV", plutoSelected, Modifier.focusRequester(plutoButton), onFocused = onPlutoFocus, whiteWhenSelected = true) {
-            TabPreview.active = false
-            onPluto()
         }
         Spacer(Modifier.weight(1f))
         SyncIndicator()
@@ -257,6 +248,7 @@ internal fun TvCatalogScreen(
                 focusId = focusId,
                 reselectRequest = reselectRequest,
                 focusFirstTick = focusFirstTick,
+                showDuration = section == ClanSection.MOVIES,
             )
         }
         state.isLoading -> TvCenterMessage(stringResource(R.string.state_loading))
@@ -278,7 +270,10 @@ private fun TvTitleGrid(
     focusId: String?,
     reselectRequest: Int,
     focusFirstTick: Int = 0,
+    /** En Películas, la duración bajo el título, como en los capítulos de una serie. */
+    showDuration: Boolean = false,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var pinFor by remember { mutableStateOf<CatalogItem?>(null) }
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
@@ -368,6 +363,7 @@ private fun TvTitleGrid(
                         .wrapRowFocus(index, shown.size),
                     onLongClick = { menuItem = item },
                     favorite = item.id in pinnedIds,
+                    meta = if (showDuration) item.durationLabel(context) else null,
                 )
             }
         }

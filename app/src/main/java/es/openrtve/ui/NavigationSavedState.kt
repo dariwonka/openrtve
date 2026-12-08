@@ -19,7 +19,6 @@ private const val SAVED_GLOBAL = "navigation.global"
 private const val SAVED_GENERATION = "navigation.generation"
 private const val SETTINGS_DESTINATION = "settings"
 private const val SVT_DESTINATION = "svt"
-private const val PLUTO_DESTINATION = "pluto"
 private val navigationJson = Json { ignoreUnknownKeys = true }
 
 private fun savedStack(tab: Tab) = "navigation.stack.${tab.name.lowercase()}"
@@ -82,7 +81,6 @@ internal fun SavedStateHandle.restoreNavigationState(): NavigationState {
     val global = when (get<String>(SAVED_GLOBAL)) {
         SETTINGS_DESTINATION -> GlobalDestination.Settings
         SVT_DESTINATION -> GlobalDestination.Svt
-        PLUTO_DESTINATION -> GlobalDestination.Pluto
         else -> null
     }
     return NavigationState(
@@ -102,8 +100,6 @@ internal fun SavedStateHandle.saveNavigationState(state: NavigationState) {
         this[SAVED_GLOBAL] = SETTINGS_DESTINATION
     } else if (state.global == GlobalDestination.Svt) {
         this[SAVED_GLOBAL] = SVT_DESTINATION
-    } else if (state.global == GlobalDestination.Pluto) {
-        this[SAVED_GLOBAL] = PLUTO_DESTINATION
     } else {
         remove<String>(SAVED_GLOBAL)
     }

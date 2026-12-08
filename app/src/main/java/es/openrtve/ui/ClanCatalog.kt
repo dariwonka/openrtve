@@ -238,6 +238,8 @@ class ClanCatalogViewModel(
     private val extraNotSeries: Set<String> = emptySet(),
     /** Series nuevas de esas plataformas: recibe los ids ya conocidos y devuelve solo las que no lo eran. */
     private val discoverExtra: suspend (known: Set<String>) -> List<CatalogItem> = { emptyList() },
+    /** Contenido de otras plataformas que se pide en cada apertura (Pluto TV): lo de ahora, sin anclar; lo que ya no está, se quita. */
+    private val fetchExtra: suspend () -> List<CatalogItem> = { emptyList() },
     /** Con una descarga completa más reciente que esto no se vuelve a descargar al abrir; 0 = siempre. */
     private val syncFreshMs: Long = 0L,
 ) : ViewModel() {
@@ -438,6 +440,7 @@ class ClanCatalogViewModel(
                 }
                 addExtraSeries()
                 publish()
+                viewModelScope.launch { addFetchedExtra() }
                 if (!mutableUiState.value.catalog.isEmpty) mutableUiState.update { it.copy(isLoading = false) }
                 if (saved != null && !mutableUiState.value.catalog.isEmpty) {
                     // Hay una copia: se enseña ya, con las primeras filas definitivas; la descarga solo sumará detrás.
@@ -483,6 +486,24 @@ class ClanCatalogViewModel(
             pinnedFresh = stored.pinnedFresh - extraNotSeries,
         )
         persist()
+    }
+
+    /**
+     * Lo que Pluto TV tiene ahora: sustituye a lo que había de Pluto en la copia (sus carátulas y su oferta cambian)
+     * y no se ancla. Lo eliminado a mano no vuelve. Si Pluto no responde, la copia se queda como estaba.
+     */
+    private suspend fun addFetchedExtra() {
+        val items = runCatching { fetchExtra() }.getOrDefault(emptyList()).filter { it.id !in stored.removed }
+        if (items.isEmpty()) return
+        fun isFetched(item: CatalogItem) = item.id.startsWith(FETCHED_PREFIX)
+        val (films, shows) = items.partition { it.kind == ContentKind.VIDEO }
+        val series = (stored.series.filter { !isFetched(it) } + shows).alphabetical()
+        val movies = (stored.movies.filter { !isFetched(it) } + films).alphabetical()
+        if (series == stored.series && movies == stored.movies) return
+        items.forEach { known[it.id] = it }
+        stored = stored.copy(series = series, movies = movies)
+        persist()
+        publish()
     }
 
     /** Series nuevas de Boing: entran ancladas delante, como las novedades de RTVE, y salen en la próxima apertura. */
@@ -576,7 +597,7 @@ class ClanCatalogViewModel(
         val now = clock()
         val due = (stored.series.filter { it.kind == ContentKind.PROGRAM }.map { it.id } + stored.filmOnly)
             .distinct()
-            .filter { !it.startsWith("boing:") }
+            .filter { !it.startsWith("boing:") && !it.startsWith(FETCHED_PREFIX) }
             .filter { id -> stored.scanned[id]?.let { now - it !in 0 until RESCAN_MS } ?: true }
             .sortedBy { stored.scanned[it] ?: 0L }
         val permits = Semaphore(MAX_PARALLEL_SCANS)
@@ -782,6 +803,8 @@ class ClanCatalogViewModel(
         /** Nombre interno de la "fila" del listado A-Z; no es de películas. */
         const val AZ_ROW_TITLE = "A-Z"
         const val SEED_ROW_TITLE = "Infantil"
+        /** Ids del contenido que se pide en cada apertura (Pluto TV). */
+        const val FETCHED_PREFIX = "pluto:"
     }
 }
 

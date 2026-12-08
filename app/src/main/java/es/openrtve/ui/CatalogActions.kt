@@ -39,8 +39,24 @@ class CatalogActions(
         }
     }
 
+    /** Una película de Pluto TV: se pide su dirección de vídeo ahora (caduca) y se reproduce. */
+    private fun playPluto(item: CatalogItem) {
+        scope.launch {
+            val decision = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                container.plutoApi.decision(item.id.removePrefix(es.openrtve.pluto.Pluto.PREFIX), item.title)
+            }
+            if (decision == null) {
+                navigation.show(UiMessage.Text("No se pudo cargar este vídeo de Pluto TV"))
+            } else {
+                container.watchHistory.register(item)
+                context.startActivity(PlayerActivity.intent(context, decision, false, listOf(item.id)))
+            }
+        }
+    }
+
     fun play(item: CatalogItem, restart: Boolean = false) {
         if (es.openrtve.boing.Boing.isBoing(item.id)) return playBoing(item)
+        if (item.id.startsWith(es.openrtve.pluto.Pluto.PREFIX)) return playPluto(item)
         when (val decision = container.playbackResolver.resolve(item)) {
             is PlaybackDecision.Ready -> {
                 container.watchHistory.register(item)
@@ -67,7 +83,6 @@ class CatalogActions(
     val openSettings: () -> Unit = { navigation.openGlobal(GlobalDestination.Settings) }
 
     val openSvt: () -> Unit = { navigation.openGlobal(GlobalDestination.Svt) }
-    val openPluto: () -> Unit = { navigation.openGlobal(GlobalDestination.Pluto) }
 
     val showMessage: (String) -> Unit = { navigation.show(UiMessage.Text(it)) }
 

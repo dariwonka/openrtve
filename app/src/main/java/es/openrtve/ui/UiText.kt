@@ -81,6 +81,9 @@ fun CatalogItem.metaLine(context: Context, episodic: Boolean = canHaveNextEpisod
     durationMs?.let { minutesLabel(context, it) },
 ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
+/** Duración como en los episodios ("92 min"); `null` si no se conoce. */
+fun CatalogItem.durationLabel(context: Context): String? = durationMs?.let { minutesLabel(context, it) }
+
 /** "52 min", redondeando; nada por debajo del medio minuto (un "0 min" no dice nada). */
 private fun minutesLabel(context: Context, durationMs: Long): String? =
     ((durationMs + 30_000L) / 60_000L).toInt().takeIf { it > 0 }?.let { context.getString(R.string.meta_minutes, it) }

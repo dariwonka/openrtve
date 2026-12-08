@@ -270,6 +270,8 @@ internal fun TvItemCard(
     favorite: Boolean = false,
     /** Se pinta sobre la carátula (la vista previa en vídeo del buscador). */
     overlay: (@Composable BoxScope.() -> Unit)? = null,
+    /** Línea bajo el título que sustituye al subtítulo (la duración de una película). */
+    meta: String? = null,
 ) {
     val live = item.live
     Column(modifier) {
@@ -289,7 +291,7 @@ internal fun TvItemCard(
             }
             Spacer(Modifier.height(TvCardCaptionGap))
             TvCardTitle(item.title, layout)
-            if (!layout.isVertical) item.subtitle?.let { TvCardSubtitle(it) }
+            if (!layout.isVertical) (meta ?: item.subtitle)?.let { TvCardSubtitle(it) }
         } else {
             TvLiveItemCard(item, live, layout, onClick, rank)
         }
