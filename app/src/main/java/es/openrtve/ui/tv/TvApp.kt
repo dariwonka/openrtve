@@ -190,6 +190,7 @@ fun TvApp(container: AppContainer) {
                         GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick, openRequest = svtOpenRequest, onOpenHandled = { svtOpenRequest = null })
                         // Dos raíces: el buscador y los títulos de Clan. Una serie abre su página; un vídeo se reproduce.
                         null -> if (nav.tab == Tab.SEARCH) TvSearchScreen(
+                            container = container,
                             repository = repository,
                             onOpenItem = { item ->
                                 when {

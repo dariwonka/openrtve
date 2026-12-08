@@ -747,17 +747,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     /** La dirección de vídeo del siguiente: Boing y SVT la piden ahora (caduca); RTVE se resuelve localmente. */
-    private suspend fun resolveNext(next: CatalogItem): PlaybackDecision.Ready? = when {
-        es.openrtve.boing.Boing.isBoing(next.id) -> withContext(kotlinx.coroutines.Dispatchers.IO) {
-            next.playbackId?.let { container.boingApi.video(it) }?.let { es.openrtve.boing.Boing.pickStream(it, next.title) }
-                ?.copy(historyKey = next.id)
-        }
-        next.id.startsWith("svt:") -> withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { es.openrtve.svt.SvtStreamResolver(container.mediaHttpClient).resolve(next.id.removePrefix("svt:"), next.title) }.getOrNull()
-                ?.copy(historyKey = next.id)
-        }
-        else -> container.playbackResolver.resolve(next) as? PlaybackDecision.Ready
-    }
+    private suspend fun resolveNext(next: CatalogItem): PlaybackDecision.Ready? = resolveStream(container, next)
 
     /** Guarda la posición para "Seguir viendo"; el ticker lo llama cada segundo y onStop al salir. */
     private fun saveProgress(persist: Boolean = true) {

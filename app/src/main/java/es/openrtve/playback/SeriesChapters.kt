@@ -21,3 +21,18 @@ suspend fun loadSeriesChapters(container: AppContainer, series: CatalogItem): Li
             .getOrDefault(emptyList())
     }
 }
+
+/**
+ * La dirección de vídeo de [item] (un vídeo, o el primer capítulo si es una serie): Boing y SVT la piden ahora
+ * (caduca); RTVE se resuelve localmente. `null` si no se puede reproducir.
+ */
+suspend fun resolveStream(container: AppContainer, item: CatalogItem): es.openrtve.domain.PlaybackDecision.Ready? = withContext(Dispatchers.IO) {
+    when {
+        Boing.isBoing(item.id) -> item.playbackId?.let { container.boingApi.video(it) }?.let { Boing.pickStream(it, item.title) }
+            ?.copy(historyKey = item.id)
+        item.id.startsWith("svt:") -> runCatching {
+            es.openrtve.svt.SvtStreamResolver(container.mediaHttpClient).resolve(item.id.removePrefix("svt:"), item.title)
+        }.getOrNull()?.copy(historyKey = item.id)
+        else -> container.playbackResolver.resolve(item) as? es.openrtve.domain.PlaybackDecision.Ready
+    }
+}

@@ -68,6 +68,7 @@ import es.openrtve.ui.text
  */
 @Composable
 fun TvSearchScreen(
+    container: es.openrtve.AppContainer,
     repository: CatalogRepository,
     onOpenItem: (CatalogItem) -> Unit,
     /** Títulos de Series y Películas (RTVE y Boing) y programas de SVT: se buscan también aquí, sin red. */
@@ -130,6 +131,7 @@ fun TvSearchScreen(
         val (mine, others) = remote.partition { item -> item.id in knownIds || item.programId in knownIds }
         (local + mine + others).distinctBy { it.id }
     }
+    val preview = rememberSearchPreview(container)
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)
     ProvideTvCenteredScroll {
         LazyVerticalGrid(
@@ -157,8 +159,14 @@ fun TvSearchScreen(
                 else -> {
                     itemsIndexed(found, key = { _, it -> "${it.kind}-${it.id}" }, contentType = { _, _ -> "title" }) { index, item ->
                         val entryId = catalogEntryOf(item)?.id
+                        val itemKey = "${item.kind}-${item.id}"
                         TvItemCard(
-                            item, RowLayout.LANDSCAPE, { onOpenItem(item) }, Modifier.wrapRowFocus(index, found.size),
+                            item, RowLayout.LANDSCAPE, { onOpenItem(item) },
+                            Modifier.wrapRowFocus(index, found.size).onFocusChanged {
+                                // Al instante: el cursor llega y esa miniatura empieza a reproducirse (muda).
+                                if (it.hasFocus) preview.show(item) else if (preview.key == itemKey) preview.show(null)
+                            },
+                            overlay = { SearchPreviewVideo(preview, itemKey, Modifier.fillMaxSize()) },
                             onLongClick = if (entryId != null) ({ menuItem = item }) else null,
                             favorite = entryId != null && entryId in pinnedIds,
                         )

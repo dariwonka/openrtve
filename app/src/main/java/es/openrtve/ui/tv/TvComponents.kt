@@ -268,12 +268,15 @@ internal fun TvItemCard(
     onLongClick: (() -> Unit)? = null,
     /** Favorito: lleva una estrella amarilla con contorno negro arriba a la derecha. */
     favorite: Boolean = false,
+    /** Se pinta sobre la carátula (la vista previa en vídeo del buscador). */
+    overlay: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val live = item.live
     Column(modifier) {
         if (live == null) {
             TvFocusSurface(onClick = onClick, modifier = Modifier.fillMaxWidth().aspectRatio(layout.aspectRatio), onLongClick = onLongClick) {
                 TvArtwork(item.imageFor(layout), Modifier.fillMaxSize())
+                overlay?.invoke(this)
                 rank?.let { TvRankBadge(it, Modifier.align(Alignment.BottomStart)) }
                 if (favorite) {
                     Box(Modifier.align(Alignment.TopEnd).padding(5.dp), contentAlignment = Alignment.Center) {
