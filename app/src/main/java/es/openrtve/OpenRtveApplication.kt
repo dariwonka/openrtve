@@ -24,11 +24,11 @@ class OpenRtveApplication : Application(), SingletonImageLoader.Factory {
             .components {
                 // Cada imagen del servicio de RTVE se pide al tamaño en que se pinta.
                 add(RtveImageSizeInterceptor())
-                // Las carátulas de SVT Barn salen de svtstatic.se, fuera de la allowlist de rtve.es.
+                // Las carátulas de SVT Barn, Boing y Pluto salen de otros servidores, fuera de la allowlist de rtve.es.
                 add(OkHttpNetworkFetcherFactory(callFactory = {
                     okhttp3.Call.Factory { request ->
                         val host = request.url.host
-                        val media = host == "svtstatic.se" || host.endsWith(".svtstatic.se") || BOING_HOSTS.any { host == it || host.endsWith(".$it") }
+                        val media = host == "svtstatic.se" || host.endsWith(".svtstatic.se") || (BOING_HOSTS + PLUTO_HOSTS).any { host == it || host.endsWith(".$it") }
                         val client = if (media) container.mediaHttpClient else container.okHttpClient
                         client.newCall(request)
                     }
@@ -67,6 +67,8 @@ class OpenRtveApplication : Application(), SingletonImageLoader.Factory {
     private companion object {
         /** Carátulas de Boing: Brightcove, Azure y Akamai. */
         val BOING_HOSTS = listOf("boltdns.net", "azurefd.net", "akamaized.net", "windows.net")
+        /** Carátulas de Pluto TV. */
+        val PLUTO_HOSTS = listOf("images.pluto.tv")
         /** Con imágenes al tamaño en que se pintan (~30-60 KB), varios miles: más ya no se nota. */
         const val MAX_IMAGE_CACHE_BYTES = 250L * 1024 * 1024
         /** Una app recién instalada recibe una cuota pequeña: lo justo para la portada y las fichas recientes. */
