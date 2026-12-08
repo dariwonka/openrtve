@@ -165,6 +165,7 @@ fun TvApp(container: AppContainer) {
                 },
                 svtSelected = destination == GlobalDestination.Svt,
                 searchSelected = destination == null && nav.tab == Tab.SEARCH,
+                settingsSelected = destination == GlobalDestination.Settings,
                 onSectionFocus = previewSection,
                 onSearchFocus = {
                     if (destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH)) {

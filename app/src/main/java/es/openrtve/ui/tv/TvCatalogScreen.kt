@@ -86,6 +86,7 @@ internal fun TvTopBar(
     onSvt: () -> Unit = {},
     svtSelected: Boolean = false,
     searchSelected: Boolean = false,
+    settingsSelected: Boolean = false,
     /** Pasar el cursor por encima ya muestra el contenido (sin pulsar). */
     onSectionFocus: (ClanSection) -> Unit = {},
     onSvtFocus: () -> Unit = {},
@@ -95,8 +96,12 @@ internal fun TvTopBar(
     val seriesButton = remember { FocusRequester() }
     val moviesButton = remember { FocusRequester() }
     val svtButton = remember { FocusRequester() }
+    val searchButton = remember { FocusRequester() }
+    val gearButton = remember { FocusRequester() }
     // Al volver a la barra desde el contenido, el cursor va al botón del contenido que se está viendo.
     val current by rememberUpdatedState(Triple(section, svtSelected, 0))
+    val onSearchScreen by rememberUpdatedState(searchSelected)
+    val onSettingsScreen by rememberUpdatedState(settingsSelected)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -106,6 +111,8 @@ internal fun TvTopBar(
             .focusProperties {
                 enter = {
                     when {
+                        onSearchScreen -> searchButton
+                        onSettingsScreen -> gearButton
                         current.first == ClanSection.SERIES -> seriesButton
                         current.first == ClanSection.MOVIES -> moviesButton
                         current.second -> svtButton
@@ -138,7 +145,7 @@ internal fun TvTopBar(
         // La lupa, como los otros tres botones: blanca con el icono negro cuando es la pantalla actual.
         IconButton(
             onClick = { TabPreview.active = false; onSearch() },
-            modifier = Modifier.onFocusChanged { if (it.isFocused) onSearchFocus() },
+            modifier = Modifier.focusRequester(searchButton).onFocusChanged { if (it.isFocused) onSearchFocus() },
             colors = if (searchSelected && !gearFocused) androidx.tv.material3.IconButtonDefaults.colors(
                 containerColor = Color.White,
                 contentColor = Color.Black,
@@ -148,7 +155,7 @@ internal fun TvTopBar(
                 pressedContentColor = Color.Black,
             ) else androidx.tv.material3.IconButtonDefaults.colors(),
         ) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_search)) }
-        IconButton(onClick = { TabPreview.active = false; onSettings() }, modifier = Modifier.onFocusChanged { gearFocused = it.isFocused }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
+        IconButton(onClick = { TabPreview.active = false; onSettings() }, modifier = Modifier.focusRequester(gearButton).onFocusChanged { gearFocused = it.isFocused }) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title)) }
         TvClock()
     }
 }
