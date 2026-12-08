@@ -67,6 +67,7 @@ class CatalogActions(
     val openSettings: () -> Unit = { navigation.openGlobal(GlobalDestination.Settings) }
 
     val openSvt: () -> Unit = { navigation.openGlobal(GlobalDestination.Svt) }
+    val openPluto: () -> Unit = { navigation.openGlobal(GlobalDestination.Pluto) }
 
     val showMessage: (String) -> Unit = { navigation.show(UiMessage.Text(it)) }
 

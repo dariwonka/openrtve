@@ -168,6 +168,12 @@ fun TvApp(container: AppContainer) {
                     if (destination != GlobalDestination.Svt) actions.openSvt()
                 },
                 svtSelected = destination == GlobalDestination.Svt,
+                onPluto = {
+                    focusFirstTick++
+                    if (destination != GlobalDestination.Pluto) actions.openPluto()
+                },
+                plutoSelected = destination == GlobalDestination.Pluto,
+                onPlutoFocus = { if (destination != GlobalDestination.Pluto && destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH && SearchFocusGuard.active())) { TabPreview.active = true; actions.openPluto() } },
                 searchSelected = destination == null && nav.tab == Tab.SEARCH,
                 settingsSelected = destination == GlobalDestination.Settings,
                 onSectionFocus = previewSection,
@@ -191,6 +197,7 @@ fun TvApp(container: AppContainer) {
                             onQueue = container.playQueue::set,
                         )
                         GlobalDestination.Settings -> TvSettingsScreen(container, onMessage = actions.showMessage, removed = catalog.removed, onRestore = catalogViewModel::restore, onBackupRestored = catalogViewModel::reloadFromStore)
+                        GlobalDestination.Pluto -> TvPlutoScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick)
                         GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick, openRequest = svtOpenRequest, onOpenHandled = { svtOpenRequest = null })
                         // Dos raíces: el buscador y los títulos de Clan. Una serie abre su página; un vídeo se reproduce.
                         null -> if (nav.tab == Tab.SEARCH) TvSearchScreen(

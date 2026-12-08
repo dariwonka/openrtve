@@ -85,6 +85,9 @@ internal fun TvTopBar(
     onSettings: () -> Unit,
     onSvt: () -> Unit = {},
     svtSelected: Boolean = false,
+    onPluto: () -> Unit = {},
+    plutoSelected: Boolean = false,
+    onPlutoFocus: () -> Unit = {},
     searchSelected: Boolean = false,
     settingsSelected: Boolean = false,
     /** Pasar el cursor por encima ya muestra el contenido (sin pulsar). */
@@ -96,10 +99,12 @@ internal fun TvTopBar(
     val seriesButton = remember { FocusRequester() }
     val moviesButton = remember { FocusRequester() }
     val svtButton = remember { FocusRequester() }
+    val plutoButton = remember { FocusRequester() }
     val searchButton = remember { FocusRequester() }
     val gearButton = remember { FocusRequester() }
     // Al volver a la barra desde el contenido, el cursor va al botón del contenido que se está viendo.
     val current by rememberUpdatedState(Triple(section, svtSelected, 0))
+    val onPlutoScreen by rememberUpdatedState(plutoSelected)
     val onSearchScreen by rememberUpdatedState(searchSelected)
     val onSettingsScreen by rememberUpdatedState(settingsSelected)
     Row(
@@ -112,6 +117,7 @@ internal fun TvTopBar(
                 enter = {
                     when {
                         onSearchScreen -> searchButton
+                        onPlutoScreen -> plutoButton
                         onSettingsScreen -> gearButton
                         current.first == ClanSection.SERIES -> seriesButton
                         current.first == ClanSection.MOVIES -> moviesButton
@@ -137,6 +143,10 @@ internal fun TvTopBar(
         TvChoiceButton("SVT Barn", svtSelected, Modifier.focusRequester(svtButton), onFocused = onSvtFocus, whiteWhenSelected = true) {
             TabPreview.active = false
             onSvt()
+        }
+        TvChoiceButton("Pluto TV", plutoSelected, Modifier.focusRequester(plutoButton), onFocused = onPlutoFocus, whiteWhenSelected = true) {
+            TabPreview.active = false
+            onPluto()
         }
         Spacer(Modifier.weight(1f))
         SyncIndicator()

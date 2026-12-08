@@ -30,6 +30,7 @@ suspend fun resolveStream(container: AppContainer, item: CatalogItem): es.openrt
     when {
         Boing.isBoing(item.id) -> item.playbackId?.let { container.boingApi.video(it) }?.let { Boing.pickStream(it, item.title) }
             ?.copy(historyKey = item.id)
+        item.id.startsWith(es.openrtve.pluto.Pluto.PREFIX) -> container.plutoApi.decision(item.id.removePrefix(es.openrtve.pluto.Pluto.PREFIX), item.title)
         item.id.startsWith("svt:") -> runCatching {
             es.openrtve.svt.SvtStreamResolver(container.mediaHttpClient).resolve(item.id.removePrefix("svt:"), item.title)
         }.getOrNull()?.copy(historyKey = item.id)

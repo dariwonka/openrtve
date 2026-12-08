@@ -53,6 +53,7 @@ class AppContainer(private val context: Context) {
     /** La lista de capítulos que se está viendo: de ella sale el siguiente al acabar uno. */
     val playQueue = es.openrtve.playback.PlayQueue()
     /** Un solo cliente de SVT para toda la app: comparte la caché de listas. */
+    val plutoApi by lazy { es.openrtve.pluto.PlutoApi(mediaHttpClient) }
     val svtApi by lazy { es.openrtve.svt.SvtApi(mediaHttpClient) }
     val svtProgramList = es.openrtve.svt.SvtProgramList(context.filesDir.resolve("svt-programs.json"))
     val svtStore = es.openrtve.svt.SvtStateStore(context.filesDir.resolve("svt-state.json"))
