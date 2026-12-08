@@ -84,9 +84,18 @@ fun CatalogItem.metaLine(context: Context, episodic: Boolean = canHaveNextEpisod
 /** Duración como en los episodios ("92 min"); `null` si no se conoce. */
 fun CatalogItem.durationLabel(context: Context): String? = durationMs?.let { minutesLabel(context, it) }
 
-/** "52 min", redondeando; nada por debajo del medio minuto (un "0 min" no dice nada). */
-private fun minutesLabel(context: Context, durationMs: Long): String? =
-    ((durationMs + 30_000L) / 60_000L).toInt().takeIf { it > 0 }?.let { context.getString(R.string.meta_minutes, it) }
+/** "52 min"; a partir de 60 minutos con horas ("1h 20min"). Redondea y no enseña nada por debajo del medio minuto. */
+private fun minutesLabel(context: Context, durationMs: Long): String? {
+    val total = ((durationMs + 30_000L) / 60_000L).toInt()
+    if (total <= 0) return null
+    val hours = total / 60
+    val minutes = total % 60
+    return when {
+        hours == 0 -> context.getString(R.string.meta_minutes, total)
+        minutes == 0 -> context.getString(R.string.meta_hours, hours)
+        else -> context.getString(R.string.meta_hours_minutes, hours, minutes)
+    }
+}
 
 /** Fecha del feed (`dd-MM-yyyy HH:mm:ss`) como `dd/MM/yyyy`. */
 fun String.feedDateToDisplay(): String = take(10).replace('-', '/')
