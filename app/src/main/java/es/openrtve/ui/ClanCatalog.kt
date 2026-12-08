@@ -66,9 +66,20 @@ object TitleFolders {
         TitleFolder(PREFIX + "monster-high", "Monster High", Regex("monster\\s*high")),
         // La palabra es "lunni": también cubre Lunnis, Lunni… pero no se busca "lunnis".
         TitleFolder(PREFIX + "lunnis", "Lunnis", Regex("lunni")),
+        // Con y sin tilde: el texto se compara ya sin tildes.
+        TitleFolder(PREFIX + "pokemon", "Pokémon", Regex("pokemon")),
+        TitleFolder(PREFIX + "barbie", "Barbie", Regex("barbie")),
     )
 
     fun isFolder(id: String) = id.startsWith(PREFIX)
+
+    private val CINE_PREFIX = Regex("^\\s*cine\\s*:\\s*", RegexOption.IGNORE_CASE)
+
+    /** "Cine: Trolls" se enseña como "Trolls". */
+    fun withoutCine(item: CatalogItem): CatalogItem {
+        val clean = item.title.replace(CINE_PREFIX, "")
+        return if (clean == item.title || clean.isBlank()) item else item.copy(title = clean)
+    }
 
     /** Qué carpeta se queda con cada título; solo salen las que tienen algo. */
     fun group(items: List<CatalogItem>): Map<String, List<CatalogItem>> {
@@ -456,15 +467,17 @@ class ClanCatalogViewModel(
 
     private fun publish() {
         // Lo que cae en una carpeta (Hot Wheels, Monster High, Lunnis) sale en Series como la carpeta; si se elimina, vuelve suelto.
-        val groups = TitleFolders.group(stored.series + stored.movies).filterKeys { it !in stored.removed }
+        val cleanSeries = stored.series.map(TitleFolders::withoutCine).let { if (it == stored.series) it else it.alphabetical() }
+        val cleanMovies = stored.movies.map(TitleFolders::withoutCine).let { if (it == stored.movies) it else it.alphabetical() }
+        val groups = TitleFolders.group(cleanSeries + cleanMovies).filterKeys { it !in stored.removed }
         val grouped = groups.values.flatten().mapTo(HashSet()) { it.id }
         val folderItems = groups.map { (id, members) -> TitleFolders.item(id, members) }
         folderItems.forEach { known[it.id] = it }
         // La carpeta sube con los anclados si alguno de los suyos lo está.
         val view = stored.copy(pinned = stored.pinned + groups.filterValues { m -> m.any { it.id in stored.pinned } }.keys)
-        val seriesBase = stored.series.filter { it.id !in grouped && !TitleFolders.isFolder(it.id) }
+        val seriesBase = cleanSeries.filter { it.id !in grouped && !TitleFolders.isFolder(it.id) }
         val series = if (folderItems.isEmpty()) seriesBase else (seriesBase + folderItems).alphabetical()
-        val movies = stored.movies.filter { it.id !in grouped }
+        val movies = cleanMovies.filter { it.id !in grouped }
         val catalog = ClanCatalog(series.pinnedFirst(view).keepingHead(headSeries), movies.pinnedFirst(view).keepingHead(headMovies))
         val removedTitles = stored.removed.keys.map { id ->
             RemovedTitle(id, (stored.removedItems.firstOrNull { it.id == id } ?: known[id])?.title)
