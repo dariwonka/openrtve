@@ -57,6 +57,7 @@ fun TvProgramScreen(
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
     PlayedScroll(shown.map { it.id }, gridState)
+    val resume = rememberResumeTarget(shown.map { it.id }, history, gridState)
 
     // Dos filas antes del final ya se pide la página siguiente; un fallo espera a su reintento.
     LaunchedEffect(gridState, episodes.page, episodes.hasMore, error) {
@@ -87,7 +88,7 @@ fun TvProgramScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { onQueue(shown); onPlay(item) },
-                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                         )

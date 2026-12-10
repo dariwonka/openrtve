@@ -48,6 +48,7 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
     val items = remember(episodes) { episodes.orEmpty().map { it.asItem(program.title).copy(programId = program.id) } }
     val gridState = rememberLazyGridState()
     PlayedScroll(items.map { it.id }, gridState)
+    val resume = rememberResumeTarget(items.map { it.id }, container.watchHistory, gridState)
 
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(program.title)
@@ -77,7 +78,7 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                                     }
                                 }
                             },
-                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                         )

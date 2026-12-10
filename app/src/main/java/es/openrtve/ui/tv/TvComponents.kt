@@ -122,6 +122,23 @@ internal object PlayedFocus {
     fun matches(itemId: String): Boolean = id.let { it != null && (it == itemId || it == "svt:$itemId") }
 }
 
+/**
+ * Al abrir una lista de capítulos, el que se vio por última vez entre los que hay (la lista se lleva hasta él).
+ * Se decide una vez, cuando llegan los capítulos; `null` si no se ha visto ninguno.
+ */
+@Composable
+internal fun rememberResumeTarget(ids: List<String>, history: es.openrtve.data.WatchHistory, gridState: androidx.compose.foundation.lazy.grid.LazyGridState): String? {
+    val target = remember(ids.isNotEmpty()) {
+        val known = ids.toHashSet()
+        history.entries.value.filter { it.item.id in known }.maxByOrNull { it.updatedAtMillis }?.item?.id
+    }
+    LaunchedEffect(target) {
+        val index = target?.let(ids::indexOf) ?: -1
+        if (index > 0) gridState.scrollToItem(index)
+    }
+    return target
+}
+
 /** Esta miniatura recibe el cursor al volver del reproductor si es la que se estaba viendo. */
 @Composable
 internal fun Modifier.playedFocus(itemId: String): Modifier {
