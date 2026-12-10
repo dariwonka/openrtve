@@ -139,6 +139,8 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                playedThisItem = true
+                midPlayRetries = 0
                 skippedUnavailable.clear()
                 clearBrokenMark()
             }
@@ -176,6 +178,16 @@ class PlayerActivity : ComponentActivity() {
                 // Igual que el cliente oficial en dispositivos sin Widevine: variante de compatibilidad.
                 usedFallback = true
                 play(player, request?.toMediaItem(uri = fallback, licenseUrl = null) ?: return)
+                return
+            }
+            // Un fallo en mitad del vídeo (típico al avanzar: un trozo que no llega) se reintenta en el mismo punto
+            // antes de dar el vídeo por perdido; nunca debe acabar saltando solo a otro capítulo.
+            if (playedThisItem && midPlayRetries < MAX_MID_PLAY_RETRIES) {
+                midPlayRetries++
+                val position = player.currentPosition
+                player.prepare()
+                player.seekTo(position)
+                player.play()
                 return
             }
             errorRes = error.toMessageRes()
@@ -257,6 +269,9 @@ class PlayerActivity : ComponentActivity() {
     private var seekTarget = 0L
     private var lastOkDown = 0L
     private var lastSeekAt = 0L
+    /** El vídeo actual ya llegó a sonar: un fallo posterior no lo da por no disponible. */
+    private var playedThisItem = false
+    private var midPlayRetries = 0
     private var seekHoldStart = 0L
     private var seekLastStep = 0L
 
@@ -367,6 +382,11 @@ class PlayerActivity : ComponentActivity() {
 
     /** Si el vídeo ya no está en RTVE y es un título del catálogo, ofrece borrarlo ahí mismo. */
     private fun offerRemoval(error: Int?) {
+        // Solo se salta un vídeo que no ha llegado a sonar: si falla en mitad, se queda el aviso y no se cambia de capítulo.
+        if (playedThisItem) {
+            removeName = null
+            return
+        }
         val unavailable = error == R.string.player_error_not_found || error == R.string.player_error_nothing || error == R.string.player_error_generic
         if (!unavailable) {
             removeName = null
@@ -624,6 +644,8 @@ class PlayerActivity : ComponentActivity() {
 
     private fun play(player: MediaController, item: MediaItem) {
         errorRes = null
+        playedThisItem = false
+        midPlayRetries = 0
         val resumeAt = request?.takeUnless { it.restart }?.historyKey
             ?.let { history.entryFor(it)?.takeIf { entry -> entry.inProgress }?.positionMs }
             ?: 0L
@@ -883,6 +905,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val MAX_MID_PLAY_RETRIES = 3
         private const val SEEK_END_MARGIN_MS = 10_000L
         private const val AFTER_SEEK_NO_AUTONEXT_MS = 5_000L
         private const val SEEK_GESTURE_GUARD_MS = 1_500L
