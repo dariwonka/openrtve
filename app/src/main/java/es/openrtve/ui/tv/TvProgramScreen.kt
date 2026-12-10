@@ -57,7 +57,16 @@ fun TvProgramScreen(
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
     PlayedScroll(shown.map { it.id }, gridState)
-    val resume = rememberResumeTarget(shown.map { it.id }, history, gridState)
+    // El último capítulo visto de esta serie: si aún no está entre los cargados, se van pidiendo páginas hasta llegar a él.
+    val wanted = remember(program.id) {
+        history.entries.value.filter { it.item.programId == program.id }.maxByOrNull { it.updatedAtMillis }?.item?.id
+    }
+    val wantedLoaded = wanted != null && episodes.items.any { it.id == wanted }
+    val chasing = wanted != null && !wantedLoaded && (episodes.hasMore || episodes.isLoading || episodes.isLoadingMore) && error == null && episodes.page < MAX_CHASE_PAGES
+    LaunchedEffect(chasing, episodes.page, episodes.isLoading, episodes.isLoadingMore) {
+        if (chasing && !episodes.isLoading && !episodes.isLoadingMore) viewModel.loadMore()
+    }
+    val resume = rememberResumeTarget(shown.map { it.id }, history, gridState, wait = chasing)
 
     // Dos filas antes del final ya se pide la página siguiente; un fallo espera a su reintento.
     LaunchedEffect(gridState, episodes.page, episodes.hasMore, error) {
@@ -88,7 +97,7 @@ fun TvProgramScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { onQueue(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                         )
@@ -111,3 +120,6 @@ fun TvProgramScreen(
     }
 }
 
+
+/** Tope de páginas que se piden solas buscando el último capítulo visto. */
+private const val MAX_CHASE_PAGES = 60

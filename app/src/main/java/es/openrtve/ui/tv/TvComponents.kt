@@ -127,8 +127,9 @@ internal object PlayedFocus {
  * Se decide una vez, cuando llegan los capítulos; `null` si no se ha visto ninguno.
  */
 @Composable
-internal fun rememberResumeTarget(ids: List<String>, history: es.openrtve.data.WatchHistory, gridState: androidx.compose.foundation.lazy.grid.LazyGridState): String? {
-    val target = remember(ids.isNotEmpty()) {
+internal fun rememberResumeTarget(ids: List<String>, history: es.openrtve.data.WatchHistory, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, wait: Boolean = false): String? {
+    val target = remember(ids.isNotEmpty() && !wait) {
+        if (wait) return@remember null
         val known = ids.toHashSet()
         history.entries.value.filter { it.item.id in known }.maxByOrNull { it.updatedAtMillis }?.item?.id
     }
