@@ -153,7 +153,7 @@ fun TvApp(container: AppContainer) {
         }
     }
     // Lo que se abre desde el buscador: si de ahí se acaba reproduciendo algo, el programa entra en el historial del buscador.
-    var searchOrigin by remember { mutableStateOf<CatalogItem?>(null) }
+    var searchOrigin by remember { mutableStateOf<es.openrtve.domain.CatalogItem?>(null) }
     LaunchedEffect(destination) { if (destination == null) searchOrigin = null }
     val currentDestination = androidx.compose.runtime.rememberUpdatedState(destination)
     androidx.compose.runtime.DisposableEffect(container) {
