@@ -294,8 +294,7 @@ class PlayerActivity : ComponentActivity() {
             event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0
         ) {
             val now = android.os.SystemClock.uptimeMillis()
-            // Mientras se avanza con el mando, dos OK seguidos no cuentan como el gesto.
-            if (now - lastOkDown <= DOUBLE_OK_MS && now - lastSeekAt > SEEK_GESTURE_GUARD_MS) {
+            if (now - lastOkDown <= DOUBLE_OK_MS) {
                 lastOkDown = 0L
                 playNext()
                 return true
@@ -908,7 +907,6 @@ class PlayerActivity : ComponentActivity() {
         private const val MAX_MID_PLAY_RETRIES = 3
         private const val SEEK_END_MARGIN_MS = 10_000L
         private const val AFTER_SEEK_NO_AUTONEXT_MS = 5_000L
-        private const val SEEK_GESTURE_GUARD_MS = 1_500L
         private const val SEEK_STEP_MS = 60_000L
         private const val SEEK_MAX_FACTOR = 10L
         private const val SEEK_HOLD_DELAY_MS = 450L
