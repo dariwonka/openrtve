@@ -126,6 +126,18 @@
                 android:contentDescription="@string/player_play_pause"
                 android:scaleType="fitCenter" />
 
+            <!-- Siguiente capítulo de la lista (tras el último, el primero). Solo si hay lista. -->
+            <ImageButton
+                android:id="@+id/player_next"
+                style="@style/PlayerIconButton"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/player_next"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_next"
+                android:visibility="gone" />
+
             <androidx.media3.ui.DefaultTimeBar
                 android:id="@id/exo_progress"
                 android:layout_width="0dp"

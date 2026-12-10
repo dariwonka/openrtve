@@ -657,7 +657,10 @@ class PlayerActivity : ComponentActivity() {
     /** Los que no se han podido reproducir en esta cadena de saltos; se vacía en cuanto algo suena. */
     private val skippedUnavailable = mutableSetOf<String>()
 
-    private fun playNext() {
+    /** Hay un capítulo siguiente al que saltar con el botón (en una lista, tras el último vuelve el primero). */
+    internal val hasNext: Boolean get() = nextItem != null
+
+    internal fun playNext() {
         val first = nextItem ?: return
         val player = controller ?: return
         if (startingNext) return
@@ -941,6 +944,7 @@ private fun PlaybackScreen(
                         view.hideController()
                         onOpenMenu()
                     }
+                    view.findViewById<ImageButton>(R.id.player_next).setOnClickListener { activity.playNext() }
                     // Tiempo que queda: se recalcula cada vez que el tiempo transcurrido cambia.
                     val remaining = view.findViewById<TextView>(R.id.player_remaining)
                     val endsAt = view.findViewById<TextView>(R.id.player_ends_at)
@@ -978,6 +982,8 @@ private fun PlaybackScreen(
                 update = { view ->
                     view.player = controller
                     view.findViewById<TextView>(R.id.player_title).text = title
+                    view.findViewById<View>(R.id.player_next).visibility =
+                        if ((view.context as PlayerActivity).hasNext && liveState == null) View.VISIBLE else View.GONE
                     view.useController = menu == null
                     if (menu != null) view.hideController()
                     // Directo: sin tiempos absolutos (la ventana DVR no es una duración) y con indicador en vivo.

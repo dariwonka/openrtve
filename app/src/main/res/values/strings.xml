@@ -11,7 +11,7 @@
     <string name="settings_dimmer">Atenuador de pantalla</string>
     <string name="settings_dimmer_summary">Oscurece toda la app y los vídeos, para ver de noche. 0 = sin filtro; 10 = casi negro.</string>
     <string name="player_ends_at">(termina a las %1$s)</string>
-    <string name="player_dimmer">Atenuador (0 = sin filtro)</string>
+    <string name="player_dimmer">Atenuar</string>
     <string name="settings_subtitles">Subtítulos por defecto</string>
     <string name="settings_subtitles_summary">Activa los subtítulos en español cuando existan</string>
     <string name="settings_storage">Almacenamiento</string>
@@ -73,14 +73,15 @@
     <string name="meta_hours">%1$dh</string>
     <string name="meta_hours_minutes">%1$dh %2$dmin</string>
 
-    <string name="player_audio_track">Pista de audio</string>
+    <string name="player_audio_track">Audio</string>
     <string name="player_subtitles">Subtítulos</string>
     <string name="player_play_pause">Reproducir o pausar</string>
+    <string name="player_next">Siguiente capítulo</string>
     <string name="player_settings">Ajustes de reproducción</string>
     <string name="player_quality">Calidad</string>
     <string name="player_quality_auto">Automática</string>
     <string name="player_speed_normal">Normal</string>
-    <string name="player_subtitles_off">Desactivados</string>
+    <string name="player_subtitles_off">Sin</string>
     <string name="player_track_original">Versión original</string>
     <string name="player_track_audio_description">Audiodescripción</string>
     <string name="player_track_unknown">Pista</string>
