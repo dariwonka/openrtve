@@ -879,6 +879,9 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_VIDEO_ID = "playback_video_id"
         private const val EXTRA_CATALOG_IDS = "playback_catalog_ids"
 
+        /** Aviso de que la app va a reproducir algo (todas las pantallas pasan por [intent] justo antes de lanzarlo). */
+        @Volatile var onLaunch: (() -> Unit)? = null
+
         fun intent(context: Context, decision: PlaybackDecision.Ready, restart: Boolean = false, catalogIds: List<String> = emptyList()): Intent =
             Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URI, decision.uri)
@@ -890,7 +893,7 @@ class PlayerActivity : ComponentActivity() {
                 putExtra(EXTRA_RESTART, restart)
                 putExtra(EXTRA_VIDEO_ID, decision.videoId)
                 putStringArrayListExtra(EXTRA_CATALOG_IDS, ArrayList(catalogIds))
-            }
+            }.also { onLaunch?.invoke() }
     }
 }
 

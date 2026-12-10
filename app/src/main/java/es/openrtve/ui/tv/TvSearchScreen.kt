@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -82,6 +84,9 @@ fun TvSearchScreen(
     isRemovalUnlocked: () -> Boolean,
     onUnlockRemoval: () -> Unit,
     reselectRequest: Int = 0,
+    /** Hay que vaciar la búsqueda anterior (se vuelve al buscador desde otra pestaña). */
+    clearPending: Boolean = false,
+    onCleared: () -> Unit = {},
 ) {
     var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
     var pinFor by remember { mutableStateOf<CatalogItem?>(null) }
@@ -92,6 +97,14 @@ fun TvSearchScreen(
     val focusManager = LocalFocusManager.current
     val gridState = rememberLazyGridState()
     RootReselectionEffect(reselectRequest) { gridState.scrollToItem(0) }
+    LaunchedEffect(clearPending) {
+        if (clearPending) {
+            viewModel.setQuery("")
+            onCleared()
+        }
+    }
+    val history by container.searchHistory.entries.collectAsStateWithLifecycle()
+    var historyMenu by remember { mutableStateOf<CatalogItem?>(null) }
 
     val results = state.results
     val searchError = state.searchError
@@ -131,7 +144,13 @@ fun TvSearchScreen(
         val (mine, others) = remote.partition { item -> item.id in knownIds || item.programId in knownIds }
         (local + mine + others).distinctBy { it.id }
     }
-    val preview = rememberSearchPreview(container)
+    historyMenu?.let { item ->
+        TvItemMenu(
+            title = item.title,
+            options = listOf(stringResource(R.string.search_history_remove) to { container.searchHistory.remove(item.id) }),
+            onDismiss = { historyMenu = null },
+        )
+    }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)
     ProvideTvCenteredScroll {
         LazyVerticalGrid(
@@ -147,26 +166,30 @@ fun TvSearchScreen(
                     query = state.query,
                     onQueryChange = viewModel::setQuery,
                     // "Buscar" en el teclado lleva a los resultados, como abajo en el mando.
-                    onSearch = { focusManager.moveFocus(FocusDirection.Down) },
+                    onSearch = {
+                        focusManager.moveFocus(FocusDirection.Down)
+                        // Con historial, el primer "abajo" cae en esa fila: otro más lleva a los resultados.
+                        if (history.isNotEmpty() && state.query.isNotBlank()) focusManager.moveFocus(FocusDirection.Down)
+                    },
                     reselectRequest = reselectRequest,
                 )
             }
+            if (history.isNotEmpty()) {
+                fullWidth("history") {
+                    SearchHistoryRow(history, onOpen = onOpenItem, onLongClick = { historyMenu = it })
+                }
+            }
             when {
-                !state.isTextSearch -> fullWidth("status") { TvInlineMessage(stringResource(R.string.search_min_length), StatusPadding) }
+                !state.isTextSearch -> Unit
                 found.isEmpty() && searchError != null -> fullWidth("status") { TvInlineMessage(searchError.text(context), StatusPadding, { viewModel.retrySearch() }) }
                 found.isEmpty() && results == null -> fullWidth("status") { TvInlineMessage(stringResource(R.string.state_loading), StatusPadding) }
                 found.isEmpty() -> fullWidth("status") { TvInlineMessage(stringResource(R.string.search_empty), StatusPadding) }
                 else -> {
                     itemsIndexed(found, key = { _, it -> "${it.kind}-${it.id}" }, contentType = { _, _ -> "title" }) { index, item ->
                         val entryId = catalogEntryOf(item)?.id
-                        val itemKey = "${item.kind}-${item.id}"
                         TvItemCard(
                             item, RowLayout.LANDSCAPE, { onOpenItem(item) },
-                            Modifier.wrapRowFocus(index, found.size).onFocusChanged {
-                                // Al instante: el cursor llega y esa miniatura empieza a reproducirse (muda).
-                                if (it.hasFocus) preview.show(item) else if (preview.key == itemKey) preview.show(null)
-                            },
-                            overlay = { SearchPreviewVideo(preview, itemKey, Modifier.fillMaxSize()) },
+                            Modifier.wrapRowFocus(index, found.size),
                             onLongClick = if (entryId != null) ({ menuItem = item }) else null,
                             favorite = entryId != null && entryId in pinnedIds,
                         )
@@ -180,6 +203,37 @@ fun TvSearchScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Lo último que se ha reproducido desde el buscador, en una sola línea de botones; mantener pulsado lo quita. */
+@Composable
+private fun SearchHistoryRow(items: List<CatalogItem>, onOpen: (CatalogItem) -> Unit, onLongClick: (CatalogItem) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        items(items.size, key = { items[it].id }) { index ->
+            val item = items[index]
+            TvFocusSurface(
+                onClick = { onOpen(item) },
+                onLongClick = { onLongClick(item) },
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.height(48.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = 280.dp)
+                        .padding(horizontal = 22.dp),
+                )
             }
         }
     }

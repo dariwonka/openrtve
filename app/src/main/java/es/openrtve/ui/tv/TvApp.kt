@@ -152,12 +152,27 @@ fun TvApp(container: AppContainer) {
             if (navigation.state.value.current != null) navigation.selectTab(Tab.HOME)
         }
     }
-    // Lo que se abre desde el buscador (una serie, un programa de SVT) también enseña los capítulos en movimiento.
-    var openedFromSearch by remember { mutableStateOf(false) }
-    LaunchedEffect(destination) { if (destination == null) openedFromSearch = false }
-    val episodePreview = if (openedFromSearch) rememberSearchPreview(container) else null
+    // Lo que se abre desde el buscador: si de ahí se acaba reproduciendo algo, el programa entra en el historial del buscador.
+    var searchOrigin by remember { mutableStateOf<CatalogItem?>(null) }
+    LaunchedEffect(destination) { if (destination == null) searchOrigin = null }
+    val currentDestination = androidx.compose.runtime.rememberUpdatedState(destination)
+    androidx.compose.runtime.DisposableEffect(container) {
+        es.openrtve.playback.PlayerActivity.onLaunch = {
+            searchOrigin?.let { origin ->
+                container.searchHistory.add(origin)
+                // Un vídeo que se reproduce directo desde los resultados no deja pantalla abierta: no se vuelve a contar.
+                if (currentDestination.value == null) searchOrigin = null
+            }
+        }
+        onDispose { es.openrtve.playback.PlayerActivity.onLaunch = null }
+    }
+    // Al volver al buscador desde otra pestaña, el campo está vacío; desde un programa abierto en él, conserva lo buscado.
+    var clearSearch by remember { mutableStateOf(false) }
+    val arriveAtSearch = {
+        if (!(nav.tab == Tab.SEARCH && (destination == null || destination is Destination.Program))) clearSearch = true
+    }
     Box(Modifier.fillMaxSize()) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds, LocalSearchPreview provides episodePreview) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds) {
     ProvideClock {
         Column(
             Modifier
@@ -167,7 +182,7 @@ fun TvApp(container: AppContainer) {
             TvTopBar(
                 section = section.takeIf { destination == null && nav.tab == Tab.HOME },
                 onSection = showSection,
-                onSearch = { navigation.selectTab(Tab.SEARCH) },
+                onSearch = { arriveAtSearch(); navigation.selectTab(Tab.SEARCH) },
                 onSettings = { if (destination != GlobalDestination.Settings) actions.openSettings() },
                 onSvt = {
                     focusFirstTick++
@@ -180,6 +195,7 @@ fun TvApp(container: AppContainer) {
                 onSearchFocus = {
                     if (destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH)) {
                         TabPreview.active = true
+                        arriveAtSearch()
                         navigation.selectTab(Tab.SEARCH)
                     }
                 },
@@ -203,7 +219,7 @@ fun TvApp(container: AppContainer) {
                             container = container,
                             repository = repository,
                             onOpenItem = { item ->
-                                openedFromSearch = true
+                                searchOrigin = item
                                 when {
                                     item.id.startsWith("svt:") -> { svtOpenRequest = item.id.removePrefix("svt:"); actions.openSvt() }
                                     item.kind == ContentKind.VIDEO -> actions.play(item)
@@ -220,6 +236,8 @@ fun TvApp(container: AppContainer) {
                             isRemovalUnlocked = { container.removalUnlocked },
                             onUnlockRemoval = { container.removalUnlocked = true },
                             reselectRequest = nav.rootRequests.getValue(Tab.SEARCH),
+                            clearPending = clearSearch,
+                            onCleared = { clearSearch = false },
                         ) else TvCatalogScreen(
                             state = catalog,
                             section = section,
