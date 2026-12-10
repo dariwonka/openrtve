@@ -76,7 +76,7 @@
     <string name="player_audio_track">Audio</string>
     <string name="player_subtitles">Subtítulos</string>
     <string name="player_play_pause">Reproducir o pausar</string>
-    <string name="player_next">Siguiente capítulo</string>
+    <string name="player_next_button">Siguiente capítulo</string>
     <string name="player_settings">Ajustes de reproducción</string>
     <string name="player_quality">Calidad</string>
     <string name="player_quality_auto">Automática</string>
