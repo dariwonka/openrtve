@@ -254,6 +254,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private var seekTarget = 0L
+    private var lastOkDown = 0L
     private var seekHoldStart = 0L
     private var seekLastStep = 0L
 
@@ -269,6 +270,19 @@ class PlayerActivity : ComponentActivity() {
         if (menu != null && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
             if (event.action == android.view.KeyEvent.ACTION_UP) menu = null
             return true
+        }
+        // Gesto: dos pulsaciones de OK muy seguidas pasan al siguiente capítulo (tras el último, el primero).
+        if (menu == null && nextItem != null &&
+            (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER) &&
+            event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        ) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastOkDown <= DOUBLE_OK_MS) {
+                lastOkDown = 0L
+                playNext()
+                return true
+            }
+            lastOkDown = now
         }
         // Con el aviso de "Siguiente" a la vista, OK salta al siguiente episodio, esté donde esté el foco.
         if (menu == null && showNext && nextItem != null &&
@@ -657,10 +671,7 @@ class PlayerActivity : ComponentActivity() {
     /** Los que no se han podido reproducir en esta cadena de saltos; se vacía en cuanto algo suena. */
     private val skippedUnavailable = mutableSetOf<String>()
 
-    /** Hay un capítulo siguiente al que saltar con el botón (en una lista, tras el último vuelve el primero). */
-    internal val hasNext: Boolean get() = nextItem != null
-
-    internal fun playNext() {
+    private fun playNext() {
         val first = nextItem ?: return
         val player = controller ?: return
         if (startingNext) return
@@ -944,7 +955,6 @@ private fun PlaybackScreen(
                         view.hideController()
                         onOpenMenu()
                     }
-                    view.findViewById<ImageButton>(R.id.player_next).setOnClickListener { activity.playNext() }
                     // Tiempo que queda: se recalcula cada vez que el tiempo transcurrido cambia.
                     val remaining = view.findViewById<TextView>(R.id.player_remaining)
                     val endsAt = view.findViewById<TextView>(R.id.player_ends_at)
@@ -982,8 +992,6 @@ private fun PlaybackScreen(
                 update = { view ->
                     view.player = controller
                     view.findViewById<TextView>(R.id.player_title).text = title
-                    view.findViewById<View>(R.id.player_next).visibility =
-                        if ((view.context as PlayerActivity).hasNext && liveState == null) View.VISIBLE else View.GONE
                     view.useController = menu == null
                     if (menu != null) view.hideController()
                     // Directo: sin tiempos absolutos (la ventana DVR no es una duración) y con indicador en vivo.
@@ -1069,6 +1077,7 @@ private fun PlaybackError(@StringRes errorRes: Int, onRetry: () -> Unit, onBack:
     }
 }
 
+private const val DOUBLE_OK_MS = 400L
 private const val LIVE_TICK_MS = 1_000L
 private const val PROGRESS_SAVE_EVERY_TICKS = 10
 private const val LIVE_EDGE_TOLERANCE_MS = 20_000L
