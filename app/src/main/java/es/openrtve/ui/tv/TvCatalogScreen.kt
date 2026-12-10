@@ -93,12 +93,20 @@ internal fun TvTopBar(
     onSvtFocus: () -> Unit = {},
     /** El cursor llega a la lupa: se abre el buscador con el teclado, sin pulsar. */
     onSearchFocus: () -> Unit = {},
+    /** Cada incremento lleva el cursor a la lupa (al volver de Ajustes al buscador). */
+    focusSearchTick: Int = 0,
 ) {
     val seriesButton = remember { FocusRequester() }
     val moviesButton = remember { FocusRequester() }
     val svtButton = remember { FocusRequester() }
     val searchButton = remember { FocusRequester() }
     val gearButton = remember { FocusRequester() }
+    LaunchedEffect(focusSearchTick) {
+        if (focusSearchTick > 0) {
+            withFrameNanos { }
+            runCatching { searchButton.requestFocus() }
+        }
+    }
     // Al volver a la barra desde el contenido, el cursor va al botón del contenido que se está viendo.
     val current by rememberUpdatedState(Triple(section, svtSelected, 0))
     val onSearchScreen by rememberUpdatedState(searchSelected)

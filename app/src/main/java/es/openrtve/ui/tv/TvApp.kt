@@ -106,7 +106,17 @@ fun TvApp(container: AppContainer) {
         lifecycle?.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { catalogViewModel.syncFromStore() }
     }
 
-    BackHandler(enabled = nav.canGoBack, onBack = navigation::pop)
+    // Al volver de Ajustes al buscador, el cursor queda en la lupa de arriba, sin entrar en el buscador.
+    var focusSearchTick by remember { mutableIntStateOf(0) }
+    BackHandler(enabled = nav.canGoBack) {
+        val fromSettings = nav.current == GlobalDestination.Settings && nav.tab == Tab.SEARCH
+        navigation.pop()
+        if (fromSettings) {
+            TabPreview.active = true
+            focusSearchTick++
+        }
+    }
+    var searchFocusId by remember { mutableStateOf<String?>(null) }
 
     val message = nav.message?.text(context)
     val pending = nav.message
@@ -169,7 +179,7 @@ fun TvApp(container: AppContainer) {
     // Al volver al buscador desde otra pestaña, el campo está vacío; desde un programa abierto en él, conserva lo buscado.
     var clearSearch by remember { mutableStateOf(false) }
     val arriveAtSearch = {
-        if (!(nav.tab == Tab.SEARCH && (destination == null || destination is Destination.Program))) clearSearch = true
+        if (!(nav.tab == Tab.SEARCH && (destination == null || destination is Destination.Program))) { clearSearch = true; searchFocusId = null }
     }
     Box(Modifier.fillMaxSize()) {
     androidx.compose.runtime.CompositionLocalProvider(LocalBrokenIds provides catalog.brokenIds) {
@@ -192,6 +202,7 @@ fun TvApp(container: AppContainer) {
                 searchSelected = destination == null && nav.tab == Tab.SEARCH,
                 settingsSelected = destination == GlobalDestination.Settings,
                 onSectionFocus = previewSection,
+                focusSearchTick = focusSearchTick,
                 onSearchFocus = {
                     if (destination !is Destination.Program && !(destination == null && nav.tab == Tab.SEARCH)) {
                         TabPreview.active = true
@@ -220,6 +231,7 @@ fun TvApp(container: AppContainer) {
                             repository = repository,
                             onOpenItem = { item ->
                                 searchOrigin = item
+                                searchFocusId = item.id
                                 when {
                                     item.id.startsWith("svt:") -> { svtOpenRequest = item.id.removePrefix("svt:"); actions.openSvt() }
                                     item.kind == ContentKind.VIDEO -> actions.play(item)
@@ -237,6 +249,7 @@ fun TvApp(container: AppContainer) {
                             onUnlockRemoval = { container.removalUnlocked = true },
                             reselectRequest = nav.rootRequests.getValue(Tab.SEARCH),
                             clearPending = clearSearch,
+                            focusId = searchFocusId,
                             onCleared = { clearSearch = false },
                         ) else TvCatalogScreen(
                             state = catalog,

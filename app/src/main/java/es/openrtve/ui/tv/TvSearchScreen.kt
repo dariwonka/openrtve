@@ -87,6 +87,8 @@ fun TvSearchScreen(
     /** Hay que vaciar la búsqueda anterior (se vuelve al buscador desde otra pestaña). */
     clearPending: Boolean = false,
     onCleared: () -> Unit = {},
+    /** El contenido al que se entró desde aquí: al volver, el cursor está en él y no en la barra. */
+    focusId: String? = null,
 ) {
     var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
     var pinFor by remember { mutableStateOf<CatalogItem?>(null) }
@@ -151,6 +153,15 @@ fun TvSearchScreen(
             onDismiss = { historyMenu = null },
         )
     }
+    // Al volver de un contenido, la lista baja hasta él (una sola vez) para que reciba el cursor.
+    var scrolledToFocus by remember { mutableStateOf(false) }
+    val focusIndex = if (focusId == null) -1 else found.indexOfFirst { it.id == focusId }
+    LaunchedEffect(focusIndex) {
+        if (focusIndex >= 0 && !scrolledToFocus) {
+            scrolledToFocus = true
+            gridState.scrollToItem(1 + (if (history.isNotEmpty()) 1 else 0) + focusIndex)
+        }
+    }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)
     ProvideTvCenteredScroll {
         LazyVerticalGrid(
@@ -172,11 +183,12 @@ fun TvSearchScreen(
                         if (history.isNotEmpty() && state.query.isNotBlank()) focusManager.moveFocus(FocusDirection.Down)
                     },
                     reselectRequest = reselectRequest,
+                    initialFocusEnabled = focusId == null,
                 )
             }
             if (history.isNotEmpty()) {
                 fullWidth("history") {
-                    SearchHistoryRow(history, onOpen = onOpenItem, onLongClick = { historyMenu = it })
+                    SearchHistoryRow(history, focusId = focusId, onOpen = onOpenItem, onLongClick = { historyMenu = it })
                 }
             }
             when {
@@ -189,7 +201,7 @@ fun TvSearchScreen(
                         val entryId = catalogEntryOf(item)?.id
                         TvItemCard(
                             item, RowLayout.LANDSCAPE, { onOpenItem(item) },
-                            Modifier.wrapRowFocus(index, found.size),
+                            Modifier.wrapRowFocus(index, found.size).let { if (item.id == focusId) it.initialFocus() else it },
                             onLongClick = if (entryId != null) ({ menuItem = item }) else null,
                             favorite = entryId != null && entryId in pinnedIds,
                         )
@@ -210,7 +222,7 @@ fun TvSearchScreen(
 
 /** Lo último que se ha reproducido desde el buscador, en una sola línea de botones; mantener pulsado lo quita. */
 @Composable
-private fun SearchHistoryRow(items: List<CatalogItem>, onOpen: (CatalogItem) -> Unit, onLongClick: (CatalogItem) -> Unit) {
+private fun SearchHistoryRow(items: List<CatalogItem>, focusId: String?, onOpen: (CatalogItem) -> Unit, onLongClick: (CatalogItem) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp),
@@ -222,7 +234,7 @@ private fun SearchHistoryRow(items: List<CatalogItem>, onOpen: (CatalogItem) -> 
                 onClick = { onOpen(item) },
                 onLongClick = { onLongClick(item) },
                 shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.height(48.dp).let { if (item.id == focusId) it.initialFocus() else it },
             ) {
                 Text(
                     text = item.title,
@@ -309,7 +321,7 @@ private val StatusPadding = Modifier.padding(vertical = 24.dp)
  * con todas las flechas del mando.
  */
 @Composable
-private fun TvSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit, reselectRequest: Int) {
+private fun TvSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit, reselectRequest: Int, initialFocusEnabled: Boolean = true) {
     var editing by remember { mutableStateOf(false) }
     RootReselectionEffect(reselectRequest) { SearchFocusGuard.arm(); editing = true }
     /** Al cerrar el campo: `null` si no se ha editado aún, si no, si hay que bajar a los resultados. */
@@ -326,7 +338,7 @@ private fun TvSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch
                 .fillMaxWidth(0.6f)
                 .height(56.dp)
                 .focusRequester(bar)
-                .initialFocus(),
+                .initialFocus(enabled = initialFocusEnabled),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
