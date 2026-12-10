@@ -156,7 +156,10 @@ class PlayerActivity : ComponentActivity() {
             if (playbackState == Player.STATE_ENDED) {
                 // Lo que acaba queda como visto aunque el siguiente tarde en llegar.
                 saveProgress()
-                if (nextItem != null) playNext()
+                // Si el vídeo acaba justo después de avanzar con el mando, no se pasa solo al siguiente capítulo: se
+                // quedó al final por el salto (o por un stream que acaba antes de lo que dice), no porque se haya visto entero.
+                val justSought = android.os.SystemClock.uptimeMillis() - lastSeekAt < AFTER_SEEK_NO_AUTONEXT_MS
+                if (nextItem != null && !justSought) playNext()
             }
         }
 
@@ -253,6 +256,7 @@ class PlayerActivity : ComponentActivity() {
 
     private var seekTarget = 0L
     private var lastOkDown = 0L
+    private var lastSeekAt = 0L
     private var seekHoldStart = 0L
     private var seekLastStep = 0L
 
@@ -275,7 +279,8 @@ class PlayerActivity : ComponentActivity() {
             event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0
         ) {
             val now = android.os.SystemClock.uptimeMillis()
-            if (now - lastOkDown <= DOUBLE_OK_MS) {
+            // Mientras se avanza con el mando, dos OK seguidos no cuentan como el gesto.
+            if (now - lastOkDown <= DOUBLE_OK_MS && now - lastSeekAt > SEEK_GESTURE_GUARD_MS) {
                 lastOkDown = 0L
                 playNext()
                 return true
@@ -349,9 +354,11 @@ class PlayerActivity : ComponentActivity() {
         val step = SEEK_STEP_MS * (1 + heldSeconds).coerceAtMost(SEEK_MAX_FACTOR)
         val duration = player.duration
         var target = (seekTarget + if (forward) step else -step).coerceAtLeast(0L)
-        if (duration > 0) target = target.coerceAtMost(duration)
+        // Con el mando no se salta nunca hasta el final del todo: ahí el vídeo acabaría y pasaría al siguiente capítulo.
+        if (duration > 0) target = target.coerceAtMost((duration - SEEK_END_MARGIN_MS).coerceAtLeast(0L))
         seekTarget = target
         seekLastStep = now
+        lastSeekAt = now
         player.seekTo(target)
         seekHandler.removeCallbacks(endSeek)
         seekHandler.postDelayed(endSeek, SEEK_HIDE_DELAY_MS)
@@ -876,6 +883,9 @@ class PlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val SEEK_END_MARGIN_MS = 10_000L
+        private const val AFTER_SEEK_NO_AUTONEXT_MS = 5_000L
+        private const val SEEK_GESTURE_GUARD_MS = 1_500L
         private const val SEEK_STEP_MS = 60_000L
         private const val SEEK_MAX_FACTOR = 10L
         private const val SEEK_HOLD_DELAY_MS = 450L
