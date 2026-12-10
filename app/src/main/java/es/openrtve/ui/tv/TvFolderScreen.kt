@@ -60,6 +60,7 @@ fun TvFolderScreen(
     val byId = remember(history) { history.associateBy { it.item.id } }
     val shown = videos
     val gridState = rememberLazyGridState()
+    PlayedScroll(shown.orEmpty().map { it.id }, gridState)
 
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(folder.title)
@@ -80,7 +81,7 @@ fun TvFolderScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { container.playQueue.set(shown); onPlay(item) },
-                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size),
+                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                         )

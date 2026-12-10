@@ -20,26 +20,31 @@
         android:paddingTop="8dp"
         android:paddingEnd="8dp">
 
-        <es.openrtve.playback.OutlinedTextView
-            android:id="@+id/player_title"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:maxWidth="520dp"
-            android:textColor="#FFFFFFFF"
-            android:textSize="16sp" />
+            android:orientation="vertical">
 
-        <!-- Hora a la que acaba lo que se está viendo, a la derecha del título. -->
-        <es.openrtve.playback.OutlinedTextView
-            android:id="@+id/player_ends_at"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:maxLines="1"
-            android:textColor="#FFFF6B6B"
-            android:textSize="14sp" />
+            <es.openrtve.playback.OutlinedTextView
+                android:id="@+id/player_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="520dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp" />
+
+            <!-- Hora a la que acaba lo que se está viendo, debajo del título. -->
+            <es.openrtve.playback.OutlinedTextView
+                android:id="@+id/player_ends_at"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#FFFF6B6B"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <Space
             android:layout_width="0dp"

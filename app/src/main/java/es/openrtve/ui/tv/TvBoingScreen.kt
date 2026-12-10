@@ -74,6 +74,7 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
 
     val items = remember(episodes) { episodes.map { it.asItem(program.id, program.title) } }
     val gridState = rememberLazyGridState()
+    PlayedScroll(items.map { it.id }, gridState)
     val byId = remember(history) { history.associateBy { it.item.id } }
 
     Column(Modifier.fillMaxSize()) {
@@ -109,7 +110,7 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                                     }
                                 }
                             },
-                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size),
+                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                         )

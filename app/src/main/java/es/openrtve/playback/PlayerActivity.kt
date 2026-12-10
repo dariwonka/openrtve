@@ -438,6 +438,8 @@ class PlayerActivity : ComponentActivity() {
         startJob?.cancel()
         startJob = null
         dropLicense()
+        // Al cerrar el reproductor, el cursor de la lista vuelve al contenido que se estaba viendo.
+        if (isFinishing) es.openrtve.ui.tv.PlayedFocus.returns.intValue++
         val player = controller ?: return
         when {
             isFinishing -> {
@@ -447,6 +449,7 @@ class PlayerActivity : ComponentActivity() {
             else -> player.pause()
         }
     }
+
 
     /** La pantalla sigue encendida solo mientras se reproduce; en pausa, al terminar o con un error se apaga como siempre. */
     private fun updateKeepScreenOn() {
@@ -896,8 +899,9 @@ class PlayerActivity : ComponentActivity() {
         /** Aviso de que la app va a reproducir algo (todas las pantallas pasan por [intent] justo antes de lanzarlo). */
         @Volatile var onLaunch: (() -> Unit)? = null
 
-        fun intent(context: Context, decision: PlaybackDecision.Ready, restart: Boolean = false, catalogIds: List<String> = emptyList()): Intent =
-            Intent(context, PlayerActivity::class.java).apply {
+        fun intent(context: Context, decision: PlaybackDecision.Ready, restart: Boolean = false, catalogIds: List<String> = emptyList()): Intent {
+            es.openrtve.ui.tv.PlayedFocus.id = catalogIds.firstOrNull() ?: decision.historyKey
+            return Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URI, decision.uri)
                 putExtra(EXTRA_MIME_TYPE, decision.mimeType)
                 putExtra(EXTRA_TITLE, decision.title)
@@ -908,6 +912,7 @@ class PlayerActivity : ComponentActivity() {
                 putExtra(EXTRA_VIDEO_ID, decision.videoId)
                 putStringArrayListExtra(EXTRA_CATALOG_IDS, ArrayList(catalogIds))
             }.also { onLaunch?.invoke() }
+        }
     }
 }
 

@@ -226,6 +226,7 @@ private fun SvtCardGrid(
 ) {
     val context = LocalContext.current
     val state = rememberLazyGridState()
+    PlayedScroll(entries.map { it.first }, state)
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(entries)
     // Se recuerda por clave y no por posición: si la lista se reordena, "Atrás" sigue sabiendo dónde está el cursor.
@@ -302,6 +303,7 @@ private fun SvtCardGrid(
                     .then(if (index == refocusIndex) Modifier.focusRequester(refocus) else Modifier)
                     .onFocusChanged { if (it.hasFocus) focusedKey = key else if (focusedKey == key) focusedKey = null }
                     .wrapRowFocus(index, entries.size)
+                    .playedFocus(key)
                 if (onTogglePin != null) {
                     // Igual que la lista de Series: misma tarjeta, estrella si es favorito, menú con pulsación larga.
                     TvItemCard(

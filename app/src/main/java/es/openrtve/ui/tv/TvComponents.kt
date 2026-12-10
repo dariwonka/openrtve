@@ -109,6 +109,55 @@ internal fun Modifier.initialFocus(enabled: Boolean = true, requester: FocusRequ
 }
 
 /**
+ * Qué se estaba reproduciendo al salir del reproductor. Al volver, el cursor va a ese contenido, no al que se pulsó
+ * para empezar (el reproductor pasa solo de uno a otro).
+ */
+internal object PlayedFocus {
+    @Volatile var id: String? = null
+    val returns = androidx.compose.runtime.mutableIntStateOf(0)
+    var scrolled = 0
+    var focused = 0
+
+    /** Las miniaturas de SVT usan el id sin su prefijo. */
+    fun matches(itemId: String): Boolean = id.let { it != null && (it == itemId || it == "svt:$itemId") }
+}
+
+/** Esta miniatura recibe el cursor al volver del reproductor si es la que se estaba viendo. */
+@Composable
+internal fun Modifier.playedFocus(itemId: String): Modifier {
+    val requester = remember { FocusRequester() }
+    var has by remember { mutableStateOf(false) }
+    val returns = PlayedFocus.returns.intValue
+    LaunchedEffect(returns) {
+        if (returns > PlayedFocus.focused && PlayedFocus.matches(itemId)) {
+            PlayedFocus.focused = returns
+            repeat(FOCUS_ATTEMPTS) {
+                withFrameNanos { }
+                if (has) return@LaunchedEffect
+                runCatching { requester.requestFocus() }
+                delay(FOCUS_RETRY_MS)
+            }
+        }
+    }
+    return onFocusChanged { has = it.hasFocus }.focusRequester(requester)
+}
+
+/** Al volver del reproductor, lleva la lista hasta el contenido que se estaba viendo para que exista y reciba el cursor. */
+@Composable
+internal fun PlayedScroll(ids: List<String>, gridState: androidx.compose.foundation.lazy.grid.LazyGridState) {
+    val returns = PlayedFocus.returns.intValue
+    LaunchedEffect(returns, ids.size) {
+        if (returns > PlayedFocus.scrolled) {
+            val index = ids.indexOfFirst(PlayedFocus::matches)
+            if (index >= 0) {
+                PlayedFocus.scrolled = returns
+                gridState.scrollToItem(index)
+            }
+        }
+    }
+}
+
+/**
  * Pide el foco hasta que llega, durante un instante. Al abrir la app, Android da su
  * foco inicial (al menú lateral) cuando la ventana gana el foco, después de la
  * primera composición: una sola petición se perdía. [granted] lo confirma quien
