@@ -24,6 +24,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // La app solo está en español: se descartan los idiomas que traen las librerías (menos recursos en el APK).
+    androidResources {
+        localeFilters += listOf("es", "en")
+    }
+
     signingConfigs {
         // Clave del repositorio para instalar a mano: no es secreta y solo sirve para que
         // cada APK de la CI lleve la misma firma y se instale encima del anterior.
@@ -70,7 +75,7 @@ android {
     }
 
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES", "/DebugProbesKt.bin", "/kotlin/**")
     }
 
     // Fakes y fixtures que usan tanto los tests JVM como los instrumentados.

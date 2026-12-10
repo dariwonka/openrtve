@@ -126,35 +126,6 @@ private fun OptionRow(option: PlayerOption, modifier: Modifier, onFocusOther: ()
     }
 }
 
-/** Punto actual al saltar con el mando, en grande, y los minutos de diferencia con el de partida. */
-@Composable
-internal fun SeekIndicator(positionMs: Long, deltaMs: Long) {
-    val minutes = Math.round(deltaMs / 60_000.0)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center),
-    ) {
-        Text(
-            text = formatTime(positionMs),
-            color = Color.White,
-            fontSize = 72.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            modifier = Modifier
-                .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.medium)
-                .padding(horizontal = 28.dp, vertical = 8.dp),
-        )
-        Text(
-            text = "${if (minutes >= 0) "+" else "−"}${kotlin.math.abs(minutes)} min",
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.small)
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-        )
-    }
-}
-
 /**
  * "Siguiente: título" al final del episodio, con cuenta atrás si la reproducción automática
  * está activa. Es el botón de siguiente: va siempre marcado (borde blanco) porque OK lo pulsa
@@ -178,12 +149,4 @@ internal fun NextEpisodeCard(title: String, secondsLeft: Int?, onPlay: () -> Uni
             )
         }
     }
-}
-
-internal fun formatTime(ms: Long): String {
-    val total = ms / 1000
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }

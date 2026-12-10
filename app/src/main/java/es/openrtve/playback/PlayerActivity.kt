@@ -98,7 +98,6 @@ class PlayerActivity : ComponentActivity() {
     private var menu by mutableStateOf<PlayerMenu?>(null)
     /** Posición y fracción de la barra mientras el usuario arrastra. */
     /** Mientras se salta con el mando: punto al que se llega y minutos de diferencia con el de partida. */
-    private var seekShown by mutableStateOf<Pair<Long, Long>?>(null)
     private var paused by mutableStateOf(false)
     internal var controlsVisible by mutableStateOf(false)
     /** Título del catálogo que se ofrece borrar cuando el vídeo ya no está en RTVE. */
@@ -219,7 +218,6 @@ class PlayerActivity : ComponentActivity() {
                     },
                     onCloseMenu = { previewDim = null; menu = null },
                     onClearPreview = { previewDim = null },
-                    seekShown = seekShown,
                     paused = paused,
                     controlsVisible = controlsVisible,
                     removeName = removeName,
@@ -327,7 +325,6 @@ class PlayerActivity : ComponentActivity() {
     private var seekOrigin = 0L
     private val endSeek = Runnable {
         seekPending = false
-        seekShown = null
     }
 
     /**
@@ -356,7 +353,6 @@ class PlayerActivity : ComponentActivity() {
         seekTarget = target
         seekLastStep = now
         player.seekTo(target)
-        seekShown = target to (target - seekOrigin)
         seekHandler.removeCallbacks(endSeek)
         seekHandler.postDelayed(endSeek, SEEK_HIDE_DELAY_MS)
         view.showController()
@@ -929,7 +925,6 @@ private fun PlaybackScreen(
     onSelectOption: (PlayerOption) -> Unit,
     onCloseMenu: () -> Unit,
     onClearPreview: () -> Unit,
-    seekShown: Pair<Long, Long>?,
     paused: Boolean,
     controlsVisible: Boolean,
     removeName: String?,
@@ -1020,7 +1015,6 @@ private fun PlaybackScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        seekShown?.let { (position, delta) -> SeekIndicator(position, delta) }
         if (paused && !controlsVisible && menu == null && errorRes == null) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
