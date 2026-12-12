@@ -99,6 +99,14 @@ internal fun ProvideTvCenteredScroll(content: @Composable () -> Unit) {
     )
 }
 
+/**
+ * Lleva la lista hasta [index] dejándolo en la fila del medio (una fila por encima del elemento, así que el elemento queda
+ * en la segunda fila visible), igual que cuando se navega con el mando. Sin esto el elemento quedaría en la fila de arriba.
+ */
+internal suspend fun androidx.compose.foundation.lazy.grid.LazyGridState.scrollToItemMiddleRow(index: Int, columns: Int = TvGridColumns) {
+    scrollToItem((index - columns).coerceAtLeast(0))
+}
+
 /** Centra lo enfocado en el contenedor; los extremos de la lista los limita el propio scroll. */
 @OptIn(ExperimentalFoundationApi::class)
 private class CenteredSpec : BringIntoViewSpec {

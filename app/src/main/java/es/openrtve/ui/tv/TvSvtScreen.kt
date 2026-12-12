@@ -240,7 +240,7 @@ private fun SvtCardGrid(
     val firstRequester = if (start == 0) startRequester else remember { FocusRequester() }
     var handledTick by remember { mutableIntStateOf(focusFirstTick) }
     LaunchedEffect(Unit) {
-        if (start > 0) state.scrollToItem(start)
+        if (start > 0) state.scrollToItemMiddleRow(start)
         // Si se llega pasando el cursor por el botón de arriba, el foco se queda arriba.
         if (!TabPreview.active) focusUntil(startRequester) { focusedIndexNow() >= 0 || TabPreview.active }
     }

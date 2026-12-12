@@ -159,7 +159,7 @@ fun TvSearchScreen(
     LaunchedEffect(focusIndex) {
         if (focusIndex >= 0 && !scrolledToFocus) {
             scrolledToFocus = true
-            gridState.scrollToItem(1 + (if (history.isNotEmpty()) 1 else 0) + focusIndex)
+            gridState.scrollToItemMiddleRow(1 + (if (history.isNotEmpty()) 1 else 0) + focusIndex)
         }
     }
     SearchMenus(menuItem, pinFor, knownIds, pinnedIds, { menuItem = it }, { pinFor = it }, onAdd, onTogglePin, onRemove, isRemovalUnlocked, onUnlockRemoval)

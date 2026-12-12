@@ -148,7 +148,6 @@ internal fun TvTopBar(
             onSvt()
         }
         Spacer(Modifier.weight(1f))
-        SyncIndicator()
         // Con el cursor en el engranaje la lupa deja de verse seleccionada, aunque el buscador siga en pantalla.
         var gearFocused by remember { mutableStateOf(false) }
         // La lupa, como los otros tres botones: blanca con el icono negro cuando es la pantalla actual.
@@ -180,29 +179,6 @@ private fun TvClock() {
         modifier = Modifier.padding(start = 4.dp),
     )
 }
-
-/**
- * Rueda de carga junto a la lupa mientras se piden novedades o listas a los servidores. Solo se ve:
- * no recibe el cursor ni pulsaciones. Espera un instante para no parpadear con peticiones rápidas.
- */
-@Composable
-private fun SyncIndicator() {
-    val busy by SyncActivity.busy.collectAsStateWithLifecycle()
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(busy > 0) {
-        if (busy > 0) {
-            delay(SYNC_INDICATOR_DELAY_MS)
-            visible = true
-        } else {
-            visible = false
-        }
-    }
-    if (visible) {
-        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
-    }
-}
-
-private const val SYNC_INDICATOR_DELAY_MS = 400L
 
 /**
  * En una cuadrícula, la derecha en la última columna pasa a la primera tarjeta de

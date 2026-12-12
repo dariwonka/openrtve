@@ -135,7 +135,7 @@ internal fun rememberResumeTarget(ids: List<String>, history: es.openrtve.data.W
     }
     LaunchedEffect(target) {
         val index = target?.let(ids::indexOf) ?: -1
-        if (index > 0) gridState.scrollToItem(index)
+        if (index > 0) gridState.scrollToItemMiddleRow(index)
     }
     return target
 }
@@ -169,7 +169,7 @@ internal fun PlayedScroll(ids: List<String>, gridState: androidx.compose.foundat
             val index = ids.indexOfFirst(PlayedFocus::matches)
             if (index >= 0) {
                 PlayedFocus.scrolled = returns
-                gridState.scrollToItem(index)
+                gridState.scrollToItemMiddleRow(index)
             }
         }
     }
