@@ -199,6 +199,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) es.openrtve.ui.tv.PlayedFocus.toggledInPlayer.clear()
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, hideControlsOnBack)
         enableEdgeToEdge(
@@ -727,6 +728,8 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         container.episodeFavorites.toggle(id)
+        // Al volver a la lista el cursor no debe ir a este capítulo (ahora arriba), sino al hueco que dejó.
+        es.openrtve.ui.tv.PlayedFocus.toggledInPlayer.let { if (!it.remove(id)) it.add(id) }
         val now = id in container.episodeFavorites.ids.value
         android.widget.Toast.makeText(this, if (now) R.string.episode_favorite_added else R.string.episode_favorite_removed, android.widget.Toast.LENGTH_SHORT).show()
     }

@@ -50,11 +50,12 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
     val favoriteRefocus = remember { FavoriteRefocus() }
     var favoriteMenu by remember { mutableStateOf<es.openrtve.domain.CatalogItem?>(null) }
     EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
-    val items = remember(episodes, favorites) { episodes.orEmpty().map { it.asItem(program.title).copy(programId = program.id) }.favoritesFirst(favorites) { it.id } }
+    val baseItems = remember(episodes) { episodes.orEmpty().map { it.asItem(program.title).copy(programId = program.id) } }
+    val items = remember(baseItems, favorites) { baseItems.favoritesFirst(favorites) { it.id } }
+    val playedTarget = playedTargetId(baseItems.map { it.id }, favorites)
     val gridState = rememberLazyGridState()
     val gridNav = rememberGridNav(gridState)
-    PlayedScroll(items.map { it.id }, gridState)
-    val resume = rememberResumeTarget(items.map { it.id }, container.watchHistory, gridState)
+    PlayedScroll(items.map { it.id }, gridState, playedTarget)
 
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(program.title)
@@ -84,7 +85,7 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                                     }
                                 }
                             },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).gridFocus(index, items.size, gridNav).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
+                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).gridFocus(index, items.size, gridNav).playedFocus(item.id, playedTarget).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,

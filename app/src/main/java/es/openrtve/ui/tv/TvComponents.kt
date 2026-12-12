@@ -118,36 +118,36 @@ internal object PlayedFocus {
     var scrolled = 0
     var focused = 0
 
+    /** Capítulos marcados o quitados como favorito con el mando durante la reproducción actual. */
+    val toggledInPlayer: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
     /** Las miniaturas de SVT usan el id sin su prefijo. */
-    fun matches(itemId: String): Boolean = id.let { it != null && (it == itemId || it == "svt:$itemId") }
+    fun matches(itemId: String, target: String? = id): Boolean = target.let { it != null && (it == itemId || it == "svt:$itemId") }
 }
 
 /**
- * Al abrir una lista de capítulos, el que se vio por última vez entre los que hay (la lista se lleva hasta él).
- * Se decide una vez, cuando llegan los capítulos; `null` si no se ha visto ninguno.
+ * A qué capítulo vuelve el cursor al salir del reproductor: el que se estaba viendo. Si se marcó o quitó como favorito
+ * desde el mando, ya no está donde estaba (sube arriba): el cursor va entonces al hueco que dejó, donde ahora está otro.
+ * [baseIds] es la lista en su orden normal, sin subir los favoritos.
  */
-@Composable
-internal fun rememberResumeTarget(ids: List<String>, history: es.openrtve.data.WatchHistory, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, wait: Boolean = false): String? {
-    val target = remember(ids.isNotEmpty() && !wait) {
-        if (wait) return@remember null
-        val known = ids.toHashSet()
-        history.entries.value.filter { it.item.id in known }.maxByOrNull { it.updatedAtMillis }?.item?.id
-    }
-    LaunchedEffect(target) {
-        val index = target?.let(ids::indexOf) ?: -1
-        if (index > 0) gridState.scrollToItemCentered(index)
-    }
-    return target
+internal fun playedTargetId(baseIds: List<String>, favorites: Set<String>): String? {
+    val id = PlayedFocus.id ?: return null
+    val toggled = PlayedFocus.toggledInPlayer
+    if (id !in toggled) return id
+    val before = (favorites - toggled) + (toggled - favorites)
+    fun ordered(marked: Set<String>) = baseIds.partition { it in marked }.let { it.first + it.second }
+    val oldIndex = ordered(before).indexOf(id)
+    return if (oldIndex < 0) id else ordered(favorites).getOrNull(oldIndex)
 }
 
 /** Esta miniatura recibe el cursor al volver del reproductor si es la que se estaba viendo. */
 @Composable
-internal fun Modifier.playedFocus(itemId: String): Modifier {
+internal fun Modifier.playedFocus(itemId: String, target: String? = PlayedFocus.id): Modifier {
     val requester = remember { FocusRequester() }
     var has by remember { mutableStateOf(false) }
     val returns = PlayedFocus.returns.intValue
     LaunchedEffect(returns) {
-        if (returns > PlayedFocus.focused && PlayedFocus.matches(itemId)) {
+        if (returns > PlayedFocus.focused && PlayedFocus.matches(itemId, target)) {
             PlayedFocus.focused = returns
             // Al volver, el sistema devuelve el cursor a la miniatura de la que se salió y puede hacerlo después de
             // que lo hayamos puesto aquí: durante un segundo se vuelve a poner si hace falta.
@@ -163,11 +163,11 @@ internal fun Modifier.playedFocus(itemId: String): Modifier {
 
 /** Al volver del reproductor, lleva la lista hasta el contenido que se estaba viendo para que exista y reciba el cursor. */
 @Composable
-internal fun PlayedScroll(ids: List<String>, gridState: androidx.compose.foundation.lazy.grid.LazyGridState) {
+internal fun PlayedScroll(ids: List<String>, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, target: String? = PlayedFocus.id) {
     val returns = PlayedFocus.returns.intValue
     LaunchedEffect(returns, ids.size) {
         if (returns > PlayedFocus.scrolled) {
-            val index = ids.indexOfFirst(PlayedFocus::matches)
+            val index = ids.indexOfFirst { PlayedFocus.matches(it, target) }
             if (index >= 0) {
                 PlayedFocus.scrolled = returns
                 gridState.scrollToItemCentered(index)

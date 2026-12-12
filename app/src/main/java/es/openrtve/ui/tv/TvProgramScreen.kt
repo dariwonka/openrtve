@@ -60,26 +60,17 @@ fun TvProgramScreen(
     val favorites by (episodeFavorites?.ids ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }).collectAsStateWithLifecycle()
     val favoriteRefocus = remember { FavoriteRefocus() }
     var favoriteMenu by remember { mutableStateOf<CatalogItem?>(null) }
-    val shown = remember(episodes.items, hiddenIds, favorites) {
+    val base = remember(episodes.items, hiddenIds) {
         episodes.items.filter { it.id !in hiddenIds && it.durationMs?.let { ms -> ms >= EPISODE_MIN_MS } != false }
-            .favoritesFirst(favorites) { it.id }
     }
+    val shown = remember(base, favorites) { base.favoritesFirst(favorites) { it.id } }
+    val playedTarget = playedTargetId(base.map { it.id }, favorites)
     if (episodeFavorites != null) EpisodeFavoriteMenu(episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val error = episodes.error
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
     val gridNav = rememberGridNav(gridState)
-    PlayedScroll(shown.map { it.id }, gridState)
-    // El último capítulo visto de esta serie: si aún no está entre los cargados, se van pidiendo páginas hasta llegar a él.
-    val wanted = remember(program.id) {
-        history.entries.value.filter { it.item.programId == program.id }.maxByOrNull { it.updatedAtMillis }?.item?.id
-    }
-    val wantedLoaded = wanted != null && episodes.items.any { it.id == wanted }
-    val chasing = wanted != null && !wantedLoaded && (episodes.hasMore || episodes.isLoading || episodes.isLoadingMore) && error == null && episodes.page < MAX_CHASE_PAGES
-    LaunchedEffect(chasing, episodes.page, episodes.isLoading, episodes.isLoadingMore) {
-        if (chasing && !episodes.isLoading && !episodes.isLoadingMore) viewModel.loadMore()
-    }
-    val resume = rememberResumeTarget(shown.map { it.id }, history, gridState, wait = chasing)
+    PlayedScroll(shown.map { it.id }, gridState, playedTarget)
 
     // Dos filas antes del final ya se pide la página siguiente; un fallo espera a su reintento.
     LaunchedEffect(gridState, episodes.page, episodes.hasMore, error) {
@@ -110,7 +101,7 @@ fun TvProgramScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { onQueue(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).gridFocus(index, shown.size, gridNav).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
+                            modifier = (if (index == 0) Modifier.initialFocus() else Modifier).gridFocus(index, shown.size, gridNav).playedFocus(item.id, playedTarget).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,
@@ -135,6 +126,3 @@ fun TvProgramScreen(
     }
 }
 
-
-/** Tope de páginas que se piden solas buscando el último capítulo visto. */
-private const val MAX_CHASE_PAGES = 60
