@@ -20,6 +20,9 @@
     <string name="settings_cache_cleared">Caché borrada</string>
 
     <string name="episode_favorite_add">Añadir a favoritos</string>
+    <string name="episode_favorite_added">Añadido a favoritos</string>
+    <string name="episode_favorite_removed">Quitado de favoritos</string>
+    <string name="episode_favorite_unavailable">Este vídeo no se puede marcar como favorito</string>
     <string name="episode_favorite_remove">Quitar de favoritos</string>
     <string name="search_history_remove">Quitar de la lista</string>
     <string name="catalog_series">Series</string>

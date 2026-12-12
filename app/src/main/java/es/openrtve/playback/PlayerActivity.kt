@@ -269,6 +269,8 @@ class PlayerActivity : ComponentActivity() {
     private var seekTarget = 0L
     private var lastOkDown = 0L
     private var lastSeekAt = 0L
+    private var lastDownKey = 0L
+    private var lastUpKey = 0L
     /** El vídeo actual ya llegó a sonar: un fallo posterior no lo da por no disponible. */
     private var playedThisItem = false
     private var midPlayRetries = 0
@@ -300,6 +302,19 @@ class PlayerActivity : ComponentActivity() {
                 return true
             }
             lastOkDown = now
+        }
+        // Gestos de dos pulsaciones seguidas: abajo, el capítulo desde el principio; arriba, marcarlo como favorito.
+        if (menu == null && event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+            (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN || event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP)
+        ) {
+            val now = android.os.SystemClock.uptimeMillis()
+            val down = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+            if (now - (if (down) lastDownKey else lastUpKey) <= DOUBLE_OK_MS) {
+                if (down) lastDownKey = 0L else lastUpKey = 0L
+                if (down) restartEpisode() else toggleFavoriteEpisode()
+                return true
+            }
+            if (down) lastDownKey = now else lastUpKey = now
         }
         // Con el aviso de "Siguiente" a la vista, OK salta al siguiente episodio, esté donde esté el foco.
         if (menu == null && showNext && nextItem != null &&
@@ -697,6 +712,24 @@ class PlayerActivity : ComponentActivity() {
 
     /** Los que no se han podido reproducir en esta cadena de saltos; se vacía en cuanto algo suena. */
     private val skippedUnavailable = mutableSetOf<String>()
+
+    private fun restartEpisode() {
+        val player = controller ?: return
+        if (liveState != null) return
+        player.seekTo(0L)
+        player.play()
+    }
+
+    private fun toggleFavoriteEpisode() {
+        val id = es.openrtve.ui.tv.PlayedFocus.id
+        if (id == null || id.startsWith("svt:") || liveState != null) {
+            android.widget.Toast.makeText(this, R.string.episode_favorite_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        container.episodeFavorites.toggle(id)
+        val now = id in container.episodeFavorites.ids.value
+        android.widget.Toast.makeText(this, if (now) R.string.episode_favorite_added else R.string.episode_favorite_removed, android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     private fun playNext() {
         val first = nextItem ?: return
