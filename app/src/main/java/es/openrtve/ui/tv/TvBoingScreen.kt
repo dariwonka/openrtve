@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.openrtve.data.favoritesFirst
 import es.openrtve.AppContainer
 import es.openrtve.R
 import es.openrtve.boing.Boing
@@ -72,7 +73,10 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
         }
     }
 
-    val items = remember(episodes) { episodes.map { it.asItem(program.id, program.title) } }
+    val favorites by container.episodeFavorites.ids.collectAsStateWithLifecycle()
+    var favoriteMenu by remember { mutableStateOf<es.openrtve.domain.CatalogItem?>(null) }
+    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null }
+    val items = remember(episodes, favorites) { episodes.map { it.asItem(program.id, program.title) }.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
     PlayedScroll(items.map { it.id }, gridState)
     val resume = rememberResumeTarget(items.map { it.id }, container.watchHistory, gridState)
@@ -114,6 +118,8 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                             modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
+                            favorite = item.id in favorites,
+                            onLongClick = { favoriteMenu = item },
                         )
                     }
                 }

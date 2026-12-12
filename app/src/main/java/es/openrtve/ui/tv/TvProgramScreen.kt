@@ -1,5 +1,9 @@
 package es.openrtve.ui.tv
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import es.openrtve.data.favoritesFirst
 import es.openrtve.R
 import es.openrtve.data.CatalogRepository
 import es.openrtve.data.WatchHistory
@@ -44,15 +49,21 @@ fun TvProgramScreen(
     hiddenIds: Set<String> = emptySet(),
     /** Se avisa con la lista que se ve, en su orden, justo antes de reproducir: de ella sale el siguiente capítulo. */
     onQueue: (List<CatalogItem>) -> Unit = {},
+    /** Capítulos con estrella: salen los primeros. */
+    episodeFavorites: es.openrtve.data.EpisodeFavorites? = null,
 ) {
     val screen = rememberProgramScreen(repository, history, program)
     val viewModel = screen.viewModel
     val state = screen.state
     val episodes = state.episodes
     // Los vídeos de menos de 4 minutos (avances, cortes) no se enseñan.
-    val shown = remember(episodes.items, hiddenIds) {
+    val favorites by (episodeFavorites?.ids ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }).collectAsStateWithLifecycle()
+    var favoriteMenu by remember { mutableStateOf<CatalogItem?>(null) }
+    val shown = remember(episodes.items, hiddenIds, favorites) {
         episodes.items.filter { it.id !in hiddenIds && it.durationMs?.let { ms -> ms >= EPISODE_MIN_MS } != false }
+            .favoritesFirst(favorites) { it.id }
     }
+    if (episodeFavorites != null) EpisodeFavoriteMenu(episodeFavorites, favoriteMenu) { favoriteMenu = null }
     val error = episodes.error
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
@@ -100,6 +111,8 @@ fun TvProgramScreen(
                             modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
+                            favorite = item.id in favorites,
+                            onLongClick = if (episodeFavorites != null) ({ favoriteMenu = item }) else null,
                         )
                     }
                     if (episodes.hasMore || error != null) {

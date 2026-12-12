@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.openrtve.data.favoritesFirst
 import es.openrtve.AppContainer
 import es.openrtve.R
 import es.openrtve.domain.CatalogItem
@@ -58,7 +59,10 @@ fun TvFolderScreen(
     }
     val history by container.watchHistory.entries.collectAsStateWithLifecycle()
     val byId = remember(history) { history.associateBy { it.item.id } }
-    val shown = videos
+    val favorites by container.episodeFavorites.ids.collectAsStateWithLifecycle()
+    var favoriteMenu by remember { mutableStateOf<CatalogItem?>(null) }
+    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null }
+    val shown = remember(videos, favorites) { videos?.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
     PlayedScroll(shown.orEmpty().map { it.id }, gridState)
     val resume = rememberResumeTarget(shown.orEmpty().map { it.id }, container.watchHistory, gridState)
@@ -85,6 +89,8 @@ fun TvFolderScreen(
                             modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
+                            favorite = item.id in favorites,
+                            onLongClick = { favoriteMenu = item },
                         )
                     }
                 }

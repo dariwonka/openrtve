@@ -19,6 +19,8 @@
     <string name="settings_cache_size">Catálogo e imágenes: %1$s</string>
     <string name="settings_cache_cleared">Caché borrada</string>
 
+    <string name="episode_favorite_add">Añadir a favoritos</string>
+    <string name="episode_favorite_remove">Quitar de favoritos</string>
     <string name="search_history_remove">Quitar de la lista</string>
     <string name="catalog_series">Series</string>
     <string name="catalog_movies">Películas</string>

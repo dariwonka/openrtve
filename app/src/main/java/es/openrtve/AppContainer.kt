@@ -55,6 +55,8 @@ class AppContainer(private val context: Context) {
     /** Un solo cliente de SVT para toda la app: comparte la caché de listas. */
     val plutoApi by lazy { es.openrtve.pluto.PlutoApi(mediaHttpClient) }
     /** Programas reproducidos desde el buscador (la fila bajo el campo de búsqueda). */
+    /** Capítulos con estrella dentro de las series. */
+    val episodeFavorites = es.openrtve.data.EpisodeFavorites(context.filesDir.resolve("episode-favorites.json"))
     val searchHistory = es.openrtve.data.SearchHistory(context.filesDir.resolve("search-history.json"))
     val svtApi by lazy { es.openrtve.svt.SvtApi(mediaHttpClient) }
     val svtProgramList = es.openrtve.svt.SvtProgramList(context.filesDir.resolve("svt-programs.json"))
@@ -69,6 +71,7 @@ class AppContainer(private val context: Context) {
         context.filesDir.resolve("clan-catalog.json"),
         context.filesDir.resolve("watch-history.json"),
         svtFile = context.filesDir.resolve("svt-programs.json"),
+        episodeFavoritesFile = context.filesDir.resolve("episode-favorites.json"),
         exportSettings = { settings.export() },
         importSettings = { settings.import(it) },
     )

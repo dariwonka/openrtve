@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import es.openrtve.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,11 +31,20 @@ internal fun TvEpisodeCard(
     progress: Float? = null,
     badge: String? = null,
     episodic: Boolean = true,
+    favorite: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Column(modifier) {
-        TvFocusSurface(onClick = onClick, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+        TvFocusSurface(onClick = onClick, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), onLongClick = onLongClick) {
             TvArtwork(item.imageUrl, Modifier.fillMaxSize())
+            if (favorite) {
+                androidx.compose.foundation.layout.Box(Modifier.align(Alignment.TopEnd).padding(5.dp), contentAlignment = Alignment.Center) {
+                    // La misma estrella que en Series: amarilla con contorno negro.
+                    androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = androidx.compose.ui.graphics.Color.Black, modifier = Modifier.size(25.dp))
+                    androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = TvFocusColor, modifier = Modifier.size(22.dp))
+                }
+            }
             progress?.let { TvProgressStrip(it, Modifier.align(Alignment.BottomCenter)) }
         }
         Spacer(Modifier.height(TvCardCaptionGap))
@@ -44,3 +58,18 @@ internal fun TvEpisodeCard(
     }
 }
 
+
+/** Menú de la pulsación larga sobre un capítulo: añadirlo a favoritos (estrella, sale el primero) o quitarlo. */
+@Composable
+internal fun EpisodeFavoriteMenu(store: es.openrtve.data.EpisodeFavorites, item: CatalogItem?, onDismiss: () -> Unit) {
+    item ?: return
+    val favorites by store.ids.collectAsStateWithLifecycle()
+    TvItemMenu(
+        title = item.title,
+        options = listOf(
+            (if (item.id in favorites) stringResource(R.string.episode_favorite_remove) else stringResource(R.string.episode_favorite_add)) to
+                { store.toggle(item.id) },
+        ),
+        onDismiss = onDismiss,
+    )
+}

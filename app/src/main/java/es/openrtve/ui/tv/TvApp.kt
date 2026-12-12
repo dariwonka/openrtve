@@ -222,6 +222,7 @@ fun TvApp(container: AppContainer) {
                             onPlay = actions.playItem,
                             hiddenIds = outsideSeries,
                             onQueue = container.playQueue::set,
+                            episodeFavorites = container.episodeFavorites,
                         )
                         GlobalDestination.Settings -> TvSettingsScreen(container, onMessage = actions.showMessage, removed = catalog.removed, onRestore = catalogViewModel::restore, onBackupRestored = catalogViewModel::reloadFromStore)
                         GlobalDestination.Svt -> TvSvtScreen(container, onMessage = actions.showMessage, focusFirstTick = focusFirstTick, openRequest = svtOpenRequest, onOpenHandled = { svtOpenRequest = null })
