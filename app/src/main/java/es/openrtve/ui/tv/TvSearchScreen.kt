@@ -106,7 +106,16 @@ fun TvSearchScreen(
             onCleared()
         }
     }
-    val history by container.searchHistory.entries.collectAsStateWithLifecycle()
+    val storedHistory by container.searchHistory.entries.collectAsStateWithLifecycle()
+    val watched by container.watchHistory.entries.collectAsStateWithLifecycle()
+    // El primero es siempre el que se vio más recientemente (aunque se viera luego por otra pestaña).
+    val history = remember(storedHistory, watched) {
+        val last = HashMap<String, Long>()
+        watched.forEach { w ->
+            listOfNotNull(w.item.programId, w.item.id).forEach { key -> if (w.updatedAtMillis > (last[key] ?: 0L)) last[key] = w.updatedAtMillis }
+        }
+        storedHistory.sortedByDescending { last[it.id] ?: 0L }
+    }
     var historyMenu by remember { mutableStateOf<CatalogItem?>(null) }
 
     // Delante de los resultados están el campo de búsqueda y, si hay, la fila del historial.

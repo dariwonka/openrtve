@@ -132,10 +132,15 @@ class EpisodeFavorites(private val file: File) {
     }
 }
 
-/** Los favoritos primero (en el orden de [favorites]: el último marcado, el primero), y el resto como estaban. */
+/** Los favoritos primero, cada grupo en el orden que ya tenía la lista (no el orden en que se marcaron). */
 fun <T> List<T>.favoritesFirst(favorites: Set<String>, id: (T) -> String): List<T> {
     if (favorites.isEmpty()) return this
-    val rank = favorites.withIndex().associate { it.value to it.index }
-    val (marked, rest) = partition { id(it) in rank }
-    return marked.sortedBy { rank.getValue(id(it)) } + rest
+    val (marked, rest) = partition { id(it) in favorites }
+    return marked + rest
+}
+
+/** Fecha de emisión como texto ordenable (AAAA-MM-DD…), venga como "2024-03-15…" o como "15-03-2024…". */
+fun CatalogItem.sortableDate(): String? {
+    val d = publicationDate ?: return null
+    return if (d.length >= 10 && d[2] == '-' && d[5] == '-') d.substring(6, 10) + "-" + d.substring(3, 5) + "-" + d.substring(0, 2) + d.drop(10) else d
 }

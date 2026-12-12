@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import es.openrtve.R
 import es.openrtve.data.CatalogRepository
 import es.openrtve.data.WatchHistory
+import es.openrtve.data.sortableDate
 import es.openrtve.domain.CatalogItem
 import es.openrtve.ui.EPISODE_MIN_MS
 import es.openrtve.ui.rememberProgramScreen
@@ -71,7 +72,9 @@ fun TvProgramScreen(
             loaded[entry.id] ?: entry.item?.takeIf { it.programId == program.id && it.id !in hiddenIds }
         }
         val pinnedIds = pinned.mapTo(HashSet()) { it.id }
-        pinned + base.filter { it.id !in pinnedIds }
+        // Entre sí, los favoritos van de más nuevo a más viejo, como en la lista (no por orden de marcado).
+        val pinnedByDate = pinned.sortedByDescending { it.sortableDate() ?: "" }
+        pinnedByDate + base.filter { it.id !in pinnedIds }
     }
     val allIds = remember(shown) { shown.map { it.id } }
     // El orden normal, sin subir los favoritos, para saber dónde estaba un capítulo antes de marcarlo.

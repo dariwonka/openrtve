@@ -137,7 +137,7 @@ internal fun playedTargetId(baseIds: List<String>, favorites: Set<String>): Stri
     // Los favoritos como estaban antes del cambio: los quitados vuelven (delante) y los añadidos se van.
     val before = LinkedHashSet<String>().apply { addAll(toggled.filter { it !in favorites }); addAll(favorites.filter { it !in toggled }) }
     val known = baseIds.toHashSet()
-    fun ordered(marked: Set<String>) = marked.filter { it in known } + baseIds.filter { it !in marked }
+    fun ordered(marked: Set<String>) = baseIds.filter { it in marked } + baseIds.filter { it !in marked }
     val oldIndex = ordered(before).indexOf(id)
     return if (oldIndex < 0) id else ordered(favorites).getOrNull(oldIndex)
 }
