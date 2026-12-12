@@ -1,5 +1,12 @@
 package es.openrtve.ui.tv
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -140,3 +147,59 @@ internal val TvFocusedRowTop = 76.dp
 /** Aire para que la tarjeta enfocada (ampliada un 8 % con borde y brillo) no se corte en el borde de la lista. */
 internal val TvFocusScaleRoom = 16.dp
 
+
+/**
+ * Navegación del cursor por una cuadrícula con el mando, fila a fila y sin saltarse ninguna: arriba/abajo van al
+ * elemento exacto de la fila de al lado (aunque aún no esté dibujado: la lista se desplaza hasta él), y derecha en la
+ * última columna / izquierda en la primera pasan a la fila siguiente / anterior. La búsqueda de foco por defecto elige
+ * lo que haya dibujado, y en una lista perezosa eso a veces es la fila de después.
+ */
+internal class GridNav(val state: androidx.compose.foundation.lazy.grid.LazyGridState, val columns: Int = TvGridColumns) {
+    /** Elementos que hay antes del primero de la lista (buscador, historial…). */
+    var offset: Int = 0
+    private val requesters = HashMap<Int, androidx.compose.ui.focus.FocusRequester>()
+
+    fun requester(index: Int) = requesters.getOrPut(index) { androidx.compose.ui.focus.FocusRequester() }
+
+    suspend fun focus(index: Int) {
+        val position = index + offset
+        if (state.layoutInfo.visibleItemsInfo.none { it.index == position }) {
+            state.scrollToItem(position)
+            androidx.compose.runtime.withFrameNanos { }
+        }
+        repeat(FOCUS_TRIES) {
+            if (runCatching { requester(index).requestFocus() }.isSuccess) return
+            androidx.compose.runtime.withFrameNanos { }
+        }
+    }
+}
+
+@Composable
+internal fun rememberGridNav(state: androidx.compose.foundation.lazy.grid.LazyGridState, offset: Int = 0): GridNav =
+    remember(state) { GridNav(state) }.also { it.offset = offset }
+
+/** Pone la navegación fila a fila en una tarjeta de la cuadrícula ([index] dentro de [count] elementos). */
+@Composable
+internal fun Modifier.gridFocus(index: Int, count: Int, nav: GridNav): Modifier {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return this
+        .focusRequester(nav.requester(index))
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val columns = nav.columns
+            val target = when (event.key) {
+                Key.DirectionDown -> when {
+                    index + columns < count -> index + columns
+                    index / columns < (count - 1) / columns -> count - 1
+                    else -> -1
+                }
+                Key.DirectionUp -> if (index - columns >= 0) index - columns else -1
+                Key.DirectionRight -> if (index % columns == columns - 1 && index < count - 1) index + 1 else -1
+                Key.DirectionLeft -> if (index % columns == 0 && index > 0) index - 1 else -1
+                else -> -1
+            }
+            if (target < 0) false else { scope.launch { nav.focus(target) }; true }
+        }
+}
+
+private const val FOCUS_TRIES = 6

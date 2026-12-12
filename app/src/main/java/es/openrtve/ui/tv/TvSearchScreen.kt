@@ -98,6 +98,7 @@ fun TvSearchScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val gridState = rememberLazyGridState()
+    val gridNav = rememberGridNav(gridState)
     RootReselectionEffect(reselectRequest) { gridState.scrollToItem(0) }
     LaunchedEffect(clearPending) {
         if (clearPending) {
@@ -108,6 +109,8 @@ fun TvSearchScreen(
     val history by container.searchHistory.entries.collectAsStateWithLifecycle()
     var historyMenu by remember { mutableStateOf<CatalogItem?>(null) }
 
+    // Delante de los resultados están el campo de búsqueda y, si hay, la fila del historial.
+    gridNav.offset = 1 + (if (history.isNotEmpty()) 1 else 0)
     val results = state.results
     val searchError = state.searchError
     // Una serie solo enseña su título; un vídeo conserva debajo el nombre de su serie.
@@ -201,7 +204,7 @@ fun TvSearchScreen(
                         val entryId = catalogEntryOf(item)?.id
                         TvItemCard(
                             item, RowLayout.LANDSCAPE, { onOpenItem(item) },
-                            Modifier.wrapRowFocus(index, found.size).let { if (item.id == focusId) it.initialFocus() else it },
+                            Modifier.gridFocus(index, found.size, gridNav).let { if (item.id == focusId) it.initialFocus() else it },
                             onLongClick = if (entryId != null) ({ menuItem = item }) else null,
                             favorite = entryId != null && entryId in pinnedIds,
                         )

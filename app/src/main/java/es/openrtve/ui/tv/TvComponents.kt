@@ -149,11 +149,12 @@ internal fun Modifier.playedFocus(itemId: String): Modifier {
     LaunchedEffect(returns) {
         if (returns > PlayedFocus.focused && PlayedFocus.matches(itemId)) {
             PlayedFocus.focused = returns
-            repeat(FOCUS_ATTEMPTS) {
+            // Al volver, el sistema devuelve el cursor a la miniatura de la que se salió y puede hacerlo después de
+            // que lo hayamos puesto aquí: durante un segundo se vuelve a poner si hace falta.
+            repeat(RETURN_FOCUS_TICKS) {
                 withFrameNanos { }
-                if (has) return@LaunchedEffect
-                runCatching { requester.requestFocus() }
-                delay(FOCUS_RETRY_MS)
+                if (!has) runCatching { requester.requestFocus() }
+                delay(RETURN_FOCUS_STEP_MS)
             }
         }
     }
@@ -202,6 +203,8 @@ internal suspend fun focusUntil(requester: FocusRequester, isFocused: () -> Bool
 }
 
 private const val FOCUS_ATTEMPTS = 20
+private const val RETURN_FOCUS_TICKS = 20
+private const val RETURN_FOCUS_STEP_MS = 50L
 private const val FOCUS_RETRY_MS = 60L
 
 /* Guía de diseño de TV: márgenes de overscan de 48 dp en horizontal y 27 dp en vertical. */

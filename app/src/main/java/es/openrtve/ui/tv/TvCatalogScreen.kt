@@ -317,6 +317,7 @@ private fun TvTitleGrid(
         }
     }
     ProvideTvCenteredScroll {
+        val gridNav = rememberGridNav(gridState)
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(TvGridColumns),
@@ -344,7 +345,7 @@ private fun TvTitleGrid(
                     start
                         .then(if (index == refocusIndex || item.id == refocusId) Modifier.focusRequester(refocus) else Modifier)
                         .onFocusChanged { if (it.hasFocus) focusedId = item.id else if (focusedId == item.id) focusedId = null }
-                        .wrapRowFocus(index, shown.size),
+                        .gridFocus(index, shown.size, gridNav),
                     onLongClick = { menuItem = item },
                     favorite = item.id in pinnedIds,
                     meta = if (showDuration) item.durationLabel(context) else null,

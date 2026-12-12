@@ -226,6 +226,7 @@ private fun SvtCardGrid(
 ) {
     val context = LocalContext.current
     val state = rememberLazyGridState()
+    val gridNav = rememberGridNav(state)
     PlayedScroll(entries.map { it.first }, state)
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(entries)
@@ -302,7 +303,7 @@ private fun SvtCardGrid(
                 val cardModifier = (if (requester != null) Modifier.focusRequester(requester) else Modifier)
                     .then(if (index == refocusIndex) Modifier.focusRequester(refocus) else Modifier)
                     .onFocusChanged { if (it.hasFocus) focusedKey = key else if (focusedKey == key) focusedKey = null }
-                    .wrapRowFocus(index, entries.size)
+                    .gridFocus(index, entries.size, gridNav)
                     .playedFocus(key)
                 if (onTogglePin != null) {
                     // Igual que la lista de Series: misma tarjeta, estrella si es favorito, menú con pulsación larga.

@@ -68,6 +68,7 @@ fun TvProgramScreen(
     val error = episodes.error
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
+    val gridNav = rememberGridNav(gridState)
     PlayedScroll(shown.map { it.id }, gridState)
     // El último capítulo visto de esta serie: si aún no está entre los cargados, se van pidiendo páginas hasta llegar a él.
     val wanted = remember(program.id) {
@@ -109,7 +110,7 @@ fun TvProgramScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { onQueue(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
+                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).gridFocus(index, shown.size, gridNav).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,

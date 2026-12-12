@@ -65,6 +65,7 @@ fun TvFolderScreen(
     EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val shown = remember(videos, favorites) { videos?.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
+    val gridNav = rememberGridNav(gridState)
     PlayedScroll(shown.orEmpty().map { it.id }, gridState)
     val resume = rememberResumeTarget(shown.orEmpty().map { it.id }, container.watchHistory, gridState)
 
@@ -87,7 +88,7 @@ fun TvFolderScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { container.playQueue.set(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).gridFocus(index, shown.size, gridNav).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,

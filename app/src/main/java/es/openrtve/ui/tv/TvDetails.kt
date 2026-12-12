@@ -79,11 +79,11 @@ internal fun Modifier.favoriteRefocus(position: Int, refocus: FavoriteRefocus): 
     var has by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(refocus.tick) {
         if (refocus.tick > 0 && refocus.index == position) {
-            repeat(15) {
+            // Al cerrarse el menú el sistema puede devolver el cursor al capítulo que se movió: se insiste un segundo.
+            repeat(20) {
                 androidx.compose.runtime.withFrameNanos { }
-                if (has) return@LaunchedEffect
-                runCatching { requester.requestFocus() }
-                kotlinx.coroutines.delay(40)
+                if (!has) runCatching { requester.requestFocus() }
+                kotlinx.coroutines.delay(50)
             }
         }
     }

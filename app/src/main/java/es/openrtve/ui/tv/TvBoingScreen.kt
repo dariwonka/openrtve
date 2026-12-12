@@ -79,6 +79,7 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
     EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val items = remember(episodes, favorites) { episodes.map { it.asItem(program.id, program.title) }.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
+    val gridNav = rememberGridNav(gridState)
     PlayedScroll(items.map { it.id }, gridState)
     val resume = rememberResumeTarget(items.map { it.id }, container.watchHistory, gridState)
     val byId = remember(history) { history.associateBy { it.item.id } }
@@ -116,7 +117,7 @@ fun TvBoingScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                                     }
                                 }
                             },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).gridFocus(index, items.size, gridNav).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,
