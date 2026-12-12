@@ -99,7 +99,7 @@ internal fun EpisodeFavoriteMenu(store: es.openrtve.data.EpisodeFavorites, item:
         title = item.title,
         options = listOf(
             (if (item.id in favorites) stringResource(R.string.episode_favorite_remove) else stringResource(R.string.episode_favorite_add)) to
-                { store.toggle(item.id) },
+                { store.toggle(item.id, item) },
         ),
         onDismiss = onDismiss,
     )

@@ -134,8 +134,10 @@ internal fun playedTargetId(baseIds: List<String>, favorites: Set<String>): Stri
     val id = PlayedFocus.id ?: return null
     val toggled = PlayedFocus.toggledInPlayer
     if (id !in toggled) return id
-    val before = (favorites - toggled) + (toggled - favorites)
-    fun ordered(marked: Set<String>) = baseIds.partition { it in marked }.let { it.first + it.second }
+    // Los favoritos como estaban antes del cambio: los quitados vuelven (delante) y los añadidos se van.
+    val before = LinkedHashSet<String>().apply { addAll(toggled.filter { it !in favorites }); addAll(favorites.filter { it !in toggled }) }
+    val known = baseIds.toHashSet()
+    fun ordered(marked: Set<String>) = marked.filter { it in known } + baseIds.filter { it !in marked }
     val oldIndex = ordered(before).indexOf(id)
     return if (oldIndex < 0) id else ordered(favorites).getOrNull(oldIndex)
 }

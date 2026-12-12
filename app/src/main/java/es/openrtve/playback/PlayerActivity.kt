@@ -727,7 +727,7 @@ class PlayerActivity : ComponentActivity() {
             android.widget.Toast.makeText(this, R.string.episode_favorite_unavailable, android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        container.episodeFavorites.toggle(id)
+        container.episodeFavorites.toggle(id, container.watchHistory.entries.value.firstOrNull { it.item.id == id }?.item)
         // Al volver a la lista el cursor no debe ir a este capítulo (ahora arriba), sino al hueco que dejó.
         es.openrtve.ui.tv.PlayedFocus.toggledInPlayer.let { if (!it.remove(id)) it.add(id) }
         val now = id in container.episodeFavorites.ids.value

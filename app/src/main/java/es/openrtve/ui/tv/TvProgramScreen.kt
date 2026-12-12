@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import es.openrtve.data.favoritesFirst
 import es.openrtve.R
 import es.openrtve.data.CatalogRepository
 import es.openrtve.data.WatchHistory
@@ -63,8 +62,24 @@ fun TvProgramScreen(
     val base = remember(episodes.items, hiddenIds) {
         episodes.items.filter { it.id !in hiddenIds && it.durationMs?.let { ms -> ms >= EPISODE_MIN_MS } != false }
     }
-    val shown = remember(base, favorites) { base.favoritesFirst(favorites) { it.id } }
-    val playedTarget = playedTargetId(base.map { it.id }, favorites)
+    // Los favoritos de esta serie salen desde el primer momento (están guardados enteros), aunque la lista, que llega
+    // por páginas, aún no los haya traído; los que ya llegaron se enseñan con los datos frescos.
+    val favoriteEntries by (episodeFavorites?.entries ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<es.openrtve.data.EpisodeFavorites.Entry>()) }).collectAsStateWithLifecycle()
+    val shown = remember(base, favoriteEntries, hiddenIds) {
+        val loaded = base.associateBy { it.id }
+        val pinned = favoriteEntries.mapNotNull { entry ->
+            loaded[entry.id] ?: entry.item?.takeIf { it.programId == program.id && it.id !in hiddenIds }
+        }
+        val pinnedIds = pinned.mapTo(HashSet()) { it.id }
+        pinned + base.filter { it.id !in pinnedIds }
+    }
+    val allIds = remember(shown) { shown.map { it.id } }
+    // El orden normal, sin subir los favoritos, para saber dónde estaba un capítulo antes de marcarlo.
+    val playedTarget = playedTargetId(remember(base, allIds) { base.map { it.id } + allIds.filter { id -> base.none { it.id == id } } }, favorites)
+    // Un favorito antiguo (solo con id) se completa en cuanto la lista trae el capítulo.
+    LaunchedEffect(base, favoriteEntries) {
+        favoriteEntries.filter { it.item == null }.forEach { entry -> base.firstOrNull { it.id == entry.id }?.let { episodeFavorites?.fill(it) } }
+    }
     if (episodeFavorites != null) EpisodeFavoriteMenu(episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val error = episodes.error
     val context = LocalContext.current
