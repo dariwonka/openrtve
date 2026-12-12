@@ -58,12 +58,13 @@ fun TvProgramScreen(
     val episodes = state.episodes
     // Los vídeos de menos de 4 minutos (avances, cortes) no se enseñan.
     val favorites by (episodeFavorites?.ids ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }).collectAsStateWithLifecycle()
+    val favoriteRefocus = remember { FavoriteRefocus() }
     var favoriteMenu by remember { mutableStateOf<CatalogItem?>(null) }
     val shown = remember(episodes.items, hiddenIds, favorites) {
         episodes.items.filter { it.id !in hiddenIds && it.durationMs?.let { ms -> ms >= EPISODE_MIN_MS } != false }
             .favoritesFirst(favorites) { it.id }
     }
-    if (episodeFavorites != null) EpisodeFavoriteMenu(episodeFavorites, favoriteMenu) { favoriteMenu = null }
+    if (episodeFavorites != null) EpisodeFavoriteMenu(episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val error = episodes.error
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
@@ -108,11 +109,11 @@ fun TvProgramScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { onQueue(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else (index == 0 && !chasing)) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,
-                            onLongClick = if (episodeFavorites != null) ({ favoriteMenu = item }) else null,
+                            onLongClick = if (episodeFavorites != null) ({ favoriteRefocus.index = index; favoriteMenu = item }) else null,
                         )
                     }
                     if (episodes.hasMore || error != null) {

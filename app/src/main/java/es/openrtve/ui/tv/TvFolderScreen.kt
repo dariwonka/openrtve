@@ -60,8 +60,9 @@ fun TvFolderScreen(
     val history by container.watchHistory.entries.collectAsStateWithLifecycle()
     val byId = remember(history) { history.associateBy { it.item.id } }
     val favorites by container.episodeFavorites.ids.collectAsStateWithLifecycle()
+    val favoriteRefocus = remember { FavoriteRefocus() }
     var favoriteMenu by remember { mutableStateOf<CatalogItem?>(null) }
-    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null }
+    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val shown = remember(videos, favorites) { videos?.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
     PlayedScroll(shown.orEmpty().map { it.id }, gridState)
@@ -86,11 +87,11 @@ fun TvFolderScreen(
                         TvEpisodeCard(
                             item = item,
                             onClick = { container.playQueue.set(shown); onPlay(item) },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, shown.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,
-                            onLongClick = { favoriteMenu = item },
+                            onLongClick = { favoriteRefocus.index = index; favoriteMenu = item },
                         )
                     }
                 }

@@ -17,6 +17,9 @@ import androidx.compose.ui.res.stringResource
 import es.openrtve.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +63,32 @@ internal fun TvEpisodeCard(
     }
 }
 
+
+/**
+ * Tras marcar o quitar un favorito el capítulo cambia de sitio (sube arriba); el cursor se queda en el hueco donde
+ * estaba, que ocupa ahora el siguiente capítulo, en vez de perderse.
+ */
+internal class FavoriteRefocus {
+    var index by androidx.compose.runtime.mutableIntStateOf(-1)
+    var tick by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+@Composable
+internal fun Modifier.favoriteRefocus(position: Int, refocus: FavoriteRefocus): Modifier {
+    val requester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    var has by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(refocus.tick) {
+        if (refocus.tick > 0 && refocus.index == position) {
+            repeat(15) {
+                androidx.compose.runtime.withFrameNanos { }
+                if (has) return@LaunchedEffect
+                runCatching { requester.requestFocus() }
+                kotlinx.coroutines.delay(40)
+            }
+        }
+    }
+    return this.onFocusChanged { has = it.hasFocus }.focusRequester(requester)
+}
 
 /** Menú de la pulsación larga sobre un capítulo: añadirlo a favoritos (estrella, sale el primero) o quitarlo. */
 @Composable

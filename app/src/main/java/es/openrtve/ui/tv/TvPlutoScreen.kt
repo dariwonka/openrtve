@@ -47,8 +47,9 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
     val history by container.watchHistory.entries.collectAsStateWithLifecycle()
     val byId = remember(history) { history.associateBy { it.item.id } }
     val favorites by container.episodeFavorites.ids.collectAsStateWithLifecycle()
+    val favoriteRefocus = remember { FavoriteRefocus() }
     var favoriteMenu by remember { mutableStateOf<es.openrtve.domain.CatalogItem?>(null) }
-    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null }
+    EpisodeFavoriteMenu(container.episodeFavorites, favoriteMenu) { favoriteMenu = null; favoriteRefocus.tick++ }
     val items = remember(episodes, favorites) { episodes.orEmpty().map { it.asItem(program.title).copy(programId = program.id) }.favoritesFirst(favorites) { it.id } }
     val gridState = rememberLazyGridState()
     PlayedScroll(items.map { it.id }, gridState)
@@ -82,11 +83,11 @@ fun TvPlutoScreen(container: AppContainer, program: CatalogItem, onMessage: (Str
                                     }
                                 }
                             },
-                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id),
+                            modifier = (if (if (resume != null) item.id == resume else index == 0) Modifier.initialFocus() else Modifier).wrapRowFocus(index, items.size).playedFocus(item.id).favoriteRefocus(index, favoriteRefocus),
                             progress = entry?.takeIf { it.inProgress }?.progress,
                             badge = if (entry?.finished == true) stringResource(R.string.episode_watched) else null,
                             favorite = item.id in favorites,
-                            onLongClick = { favoriteMenu = item },
+                            onLongClick = { favoriteRefocus.index = index; favoriteMenu = item },
                         )
                     }
                 }
