@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="openrtve_background">#090A0F</color>
-    <color name="openrtve_accent">#FF5A36</color>
+    <color name="clan_background">#090A0F</color>
+    <color name="clan_accent">#FF5A36</color>
 </resources>

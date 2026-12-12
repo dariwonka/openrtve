@@ -1,13 +1,12 @@
 # Clan Peques
 
 Cliente libre del catálogo infantil público de RTVE (Clan) para **Android TV**.
-Es una versión recortada de [OpenRTVE](https://github.com/pablocpas/openrtve),
-pensada para que la usen niños con el mando de la tele.
+Pensada para que la usen niños con el mando de la tele.
 
 Clan Peques no está afiliado a RTVE ni respaldado por ella. Clan y RTVE Play
 son marcas de la Corporación de Radio y Televisión Española.
 
-## Qué cambia respecto a OpenRTVE
+## Qué hace
 
 - **Inicio = todos los títulos.** La app abre directamente una cuadrícula de
   cuatro columnas con los títulos de Clan en orden alfabético, sin filas
@@ -24,8 +23,6 @@ son marcas de la Corporación de Radio y Televisión Española.
 - **Buscador infantil.** Busca con el perfil infantil de RTVE (`isChild=true`),
   el mismo que usa la app oficial de Clan para Android TV: encuentra también
   dibujos del archivo de RTVE que no están en la portada de Clan.
-- **Recorrido de corrido.** En las cuadrículas, la derecha en la última columna
-  pasa a la fila siguiente y la izquierda en la primera, a la anterior.
 - **Audio en español** por defecto cuando el vídeo lo trae.
 - **Solo infantil.** No hay Explorar, ni "Similares" del recomendador general,
   ni enlaces externos de `rtve.es`.
@@ -41,11 +38,9 @@ son marcas de la Corporación de Radio y Televisión Española.
 - **Películas:** un vídeo suelto de ≥ 58 min, o una serie cuyo único vídeo los dura
   (sale como "Serie - Título"). Una serie con varios vídeos se queda siempre en Series.
   **Mejor calidad** disponible al empezar.
-- **Solo Android TV**, con identidad propia (`es.clanpeques`): se instala junto
-  a OpenRTVE.
+- **Solo Android TV** (`es.clanpeques`).
 
-El reproductor es el de OpenRTVE, con saltos de un minuto, tiempo grande al
-saltar, siguiente episodio y reanudación automáticos.
+El reproductor salta de un minuto en un minuto y retoma donde se dejó.
 
 ## De dónde sale el catálogo
 
@@ -90,9 +85,4 @@ Sin SDK en el host, con Docker: `docker build --output type=local,dest=build/doc
 ## Documentación
 
 [`docs/architecture.md`](docs/architecture.md) resume cómo está montada la app.
-Los demás documentos de `docs/` describen la API de RTVE y su reproducción
-(heredados de OpenRTVE).
-
-## Licencia
-
-[GPL-3.0](LICENSE), como OpenRTVE, de cuyo código deriva.
+Los demás documentos de `docs/` describen la API de RTVE y su reproducción.

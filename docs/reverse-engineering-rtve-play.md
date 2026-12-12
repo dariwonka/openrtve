@@ -200,7 +200,7 @@ canales. Los listados usados son:
 
 El filtro `type=39816` significa contenido completo. También se observaron
 39978 (fragmento), 39980 (avance, incluidos tráilers) y otras variantes 39979 y
-39981. El endpoint acepta listas como `type=39978,39980`, que OpenRTVE usa para
+39981. El endpoint acepta listas como `type=39978,39980`, que la app usa para
 mantener «Más vídeos» separado de «Capítulos». La aplicación oficial
 encadena hasta tres llamadas a `next.json`; la implementación nueva debe
 modelarlo como paginación o cola incremental, sin ese límite arbitrario.

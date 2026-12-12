@@ -437,7 +437,7 @@ Sondeos con `GET` de un byte, sin seguir la redirección ni descargar contenido:
 - `requireLogged` **no se aplica en servidor**: `ztnr/{id}.mpd`, `ztnr/{idAsset}.m3u8`
   y `ztnr/{idAsset}.mpd` devuelven 302 con `Location` para items marcados con
   `requireLogged=true` (VOD y directos) sin ninguna credencial. Es una puerta
-  del cliente móvil oficial; el cliente de TV no la aplica. OpenRTVE la trata
+  del cliente móvil oficial; el cliente de TV no la aplica. la app la trata
   como política opcional (`PlaybackResolver(enforceLoginGate)`), desactivada.
 - `GET api/token/{id}` responde 200 **sin autenticación** para VOD y directos,
   con `token`, `widevineURL` (Axinom, mensaje de derechos en la query),
@@ -445,7 +445,7 @@ Sondeos con `GET` de un byte, sin seguir la redirección ni descargar contenido:
 - El MPD de `ztnr/{id}.mpd` de un contenido protegido lleva
   `ContentProtection` Widevine con `cenc:default_KID`; el de `ztnr/tv/{id}.mpd`
   apunta a una variante **sin** protección. Es la ruta de compatibilidad para
-  dispositivos sin Widevine; OpenRTVE la usa solo como fallback.
+  dispositivos sin Widevine; la app la usa solo como fallback.
 - El HLS de un directo con DRM usa `SAMPLE-AES` + `skd://` (FairPlay): en
   Android hay que usar el MPD.
 
@@ -458,7 +458,7 @@ Sondeos con `GET` de un byte, sin seguir la redirección ni descargar contenido:
   `isComplete` → `asc`; en emisión y tipo 132534/136522 (Noticias, Especial
   Evento) → `desc`; tipo 136613/136525/136521/137650 (Conciertos, Entrevistas,
   Reportajes Factual, Documental) → `desc`; en emisión y primera pestaña de
-  temporada (o lista completa) → `desc`; el resto → `asc`. OpenRTVE lo replica
+  temporada (o lista completa) → `desc`; el resto → `asc`. la app lo replica
   en `ProgramDetail.episodeOrder`.
 - Las temporadas salen de `seasons` del programa (las de `numEpisodes` 0 no se
   listan), ordenadas por `orden` en local: descendente si el programa emite, está

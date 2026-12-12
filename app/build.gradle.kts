@@ -12,7 +12,7 @@ val keystoreProperties = rootProject.file("keystore.properties")
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
-    namespace = "es.openrtve"
+    namespace = "es.clanpeques"
     compileSdk = 37
 
     defaultConfig {

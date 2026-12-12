@@ -1,0 +1,262 @@
+package es.clanpeques.domain
+
+object RtveUrls {
+    /** Portada de Clan con todas las edades (`television.secciones.portadaInfantil` de la configuración). */
+    const val CLAN_HOME = "https://www.rtve.es/play/clan/index_apps.json"
+    /**
+     * Las demás portadas del menú de la app oficial de Clan (`estructuraClanNativa.json`,
+     * `television.menuBloques`): sus tres franjas de edad. Sus títulos se suman al catálogo.
+     */
+    val CLAN_AGE_PORTADAS = listOf(
+        "https://www.rtve.es/play/clan/preescolar/index_apps.json",
+        "https://www.rtve.es/play/clan/infantil/index_apps.json",
+        "https://www.rtve.es/play/clan/junior/index_apps.json",
+    )
+    /** Portada "PELÍCULAS" del mismo menú: todo lo que trae es cine infantil. */
+    /** Lista de RTVE de películas infantiles (vídeos con subtipo película). */
+    const val CLAN_MOVIES_TOPS = "https://recomsys.rtve.es/recommendation/tops?source=apps&recoId=peliculasInfantil&contentType=video"
+    /** Programas contenedores de cine para niños: Cine en Familia y Cine Clan. */
+    val CLAN_MOVIE_PROGRAMS = listOf("1001122", "134773")
+    /** Colección "Cine infantil" de la portada de cine de RTVE Play: también trae las de animación de otros contenedores. */
+    const val KIDS_MOVIES_COLLECTION = "https://api.rtve.es/api/collection/2836.json"
+    const val CLAN_MOVIES_PORTADA = "https://www.rtve.es/play/clan/peliculas-infantiles/index_apps.json"
+    /** Cadena Clan en la API (`cadenas/417`), la misma que usa su portada en "Para ver hoy". */
+    const val CLAN_CHANNEL_ID = "417"
+    const val SEARCH = "https://api.rtve.es/api/search/results"
+    /** Base de las páginas siguientes de cada bloque de búsqueda: se le añade su `query` relativo. */
+    const val SEARCH_PAGES = "https://api.rtve.es/api/search"
+}
+
+/** Qué recorte pinta cada presentación, con sus respaldos; la única definición para móvil y TV. */
+fun CatalogItem.imageFor(layout: RowLayout): String? = when (layout) {
+    RowLayout.POSTER -> posterUrl ?: imageUrl
+    RowLayout.POSTER_TALL -> tallPosterUrl ?: posterUrl ?: imageUrl
+    RowLayout.SQUARE -> squareUrl ?: imageUrl ?: posterUrl
+    RowLayout.HERO, RowLayout.FEATURED, RowLayout.LANDSCAPE, RowLayout.RANKED -> imageUrl
+}
+
+/** Item mínimo que solo aporta id y tipo: la pantalla de destino carga la ficha completa. */
+fun referenceItem(id: String, kind: ContentKind, title: String, imageUrl: String? = null) = CatalogItem(
+    id = id,
+    playbackId = if (kind == ContentKind.PROGRAM) null else id,
+    assetId = null,
+    title = title,
+    subtitle = null,
+    imageUrl = imageUrl,
+    kind = kind,
+    allowedInCountry = null,
+    loginRequired = false,
+    paid = false,
+    drm = false,
+    programId = if (kind == ContentKind.PROGRAM) id else null,
+)
+
+/**
+ * Cómo pinta la UI una fila; se deduce del `tipo` editorial y nunca es un enum
+ * cerrado en el feed. Cada valor corresponde a una presentación distinta en
+ * RTVE Play: dos `tipo` distintos de la API no se funden en una misma tarjeta.
+ */
+enum class RowLayout {
+    /** `ColeccionDestacado`: carrusel a ancho completo, un item por página. */
+    HERO,
+    /** `ColeccionSuperDestacado`: un solo destacado con imagen, título, descripción y botón "Ver". */
+    FEATURED,
+    /** `ColeccionPoster`, `videoPoster`, `programas`: pósters verticales 2:3. */
+    POSTER,
+    /** `ColeccionSuper`: pósters altos 1:2 con la imagen `imgCol`, distinta del póster. */
+    POSTER_TALL,
+    /** `ColeccionCuadrado*`: tarjetas cuadradas. */
+    SQUARE,
+    /** `ColeccionApaisado`, `videos`, `directosTV*`: tarjetas apaisadas 16:9. */
+    LANDSCAPE,
+    /** `ColleccionTops`, `Tops`: apaisadas con su posición en el ranking. */
+    RANKED,
+    ;
+
+    /** Tarjetas más altas que anchas: dos líneas de título y sin subtítulo. */
+    val isVertical: Boolean
+        get() = when (this) {
+            POSTER, POSTER_TALL -> true
+            HERO, FEATURED, SQUARE, LANDSCAPE, RANKED -> false
+        }
+
+    /** Proporción ancho/alto de la imagen de cada tarjeta. */
+    val aspectRatio: Float
+        get() = when (this) {
+            HERO, FEATURED, LANDSCAPE, RANKED -> 16f / 9f
+            POSTER -> 2f / 3f
+            POSTER_TALL -> 1f / 2f
+            SQUARE -> 1f
+        }
+
+}
+
+data class HomeFeed(
+    val id: String?,
+    val title: String,
+    val rows: List<HomeRow>,
+)
+
+/** A qué apunta un enlace de una fila `links`; `enlaceExterno` sale de la app y no se modela. */
+enum class LinkKind { COLLECTION, PORTADA, PROGRAM, VIDEO }
+
+/** Acceso editorial de una fila `links`: viene completo en la portada, sin descarga. */
+data class HomeLink(
+    val title: String,
+    val imageUrl: String?,
+    val url: String,
+    val kind: LinkKind,
+) {
+    /** Último segmento numérico de la URL de la API (`/api/programas/1234.json` -> `1234`). */
+    val apiId: String?
+        get() = API_ID.find(url)?.groupValues?.get(1)
+
+    private companion object {
+        val API_ID = Regex("/(\\d+)(?:\\.json)?/?$")
+    }
+}
+
+data class HomeRow(
+    /** Posición estable dentro de la portada; los títulos y `orden` pueden repetirse. */
+    val id: Int,
+    val title: String,
+    val order: Int,
+    val moduleType: String?,
+    val presentation: String?,
+    val contentUrl: String?,
+    val layout: RowLayout = RowLayout.LANDSCAPE,
+    /** Fila `links`: sus accesos vienen en la propia portada y `contentUrl` no se usa. */
+    val links: List<HomeLink> = emptyList(),
+) {
+    /** Su contenido ya viene en la portada: no hay módulo que descargar. */
+    val isInline: Boolean
+        get() = links.isNotEmpty()
+
+    /** Fila de directos: su contenido caduca en minutos. */
+    val isLive: Boolean
+        get() = presentation?.lowercase()?.startsWith("directos") == true ||
+            moduleType.equals("livesCollection", ignoreCase = true)
+}
+
+enum class ContentKind {
+    PROGRAM,
+    VIDEO,
+    LIVE,
+    UNKNOWN,
+}
+
+data class CatalogItem(
+    val id: String,
+    /** ID del medio reproducible. `null` cuando el item no apunta a ningún medio (p. ej. un programa sin último episodio). */
+    val playbackId: String?,
+    val assetId: String?,
+    val title: String,
+    val subtitle: String?,
+    /** Imagen apaisada. */
+    val imageUrl: String?,
+    val kind: ContentKind,
+    /** Póster vertical 2:3. */
+    val posterUrl: String? = null,
+    /** Imagen cuadrada 1:1 (filas `ColeccionCuadrado`). */
+    val squareUrl: String? = null,
+    /** Imagen `imgCol` de un programa: el recorte alto (1:2) que usa `ColeccionSuper`; no es el póster. */
+    val tallPosterUrl: String? = null,
+    val allowedInCountry: Boolean?,
+    val loginRequired: Boolean,
+    val paid: Boolean,
+    val drm: Boolean,
+    /** Programa al que pertenece el medio, si el feed lo indica. */
+    val programId: String? = null,
+    /** Temporada a la que pertenece el medio; permite cargar los demás capítulos desde una ficha. */
+    val seasonId: String? = null,
+    /** Tipo editorial de RTVE (`39816` completo, `39978` fragmento, `39980` avance). */
+    val mediaTypeId: String? = null,
+    val mediaTypeName: String? = null,
+    val mediaSubtypeName: String? = null,
+    /** El programa publica fragmentos/avances además de emisiones completas. */
+    val programShowsFragments: Boolean? = null,
+    val durationMs: Long? = null,
+    /** Fecha tal como la entrega el feed (`dd-MM-yyyy HH:mm:ss`); la UI la formatea. */
+    val publicationDate: String? = null,
+    val episode: Int? = null,
+    val seasonTitle: String? = null,
+    /** Solo en directos: emisión en curso o programada. */
+    val live: LiveInfo? = null,
+    /** Página web del item en rtve.es; sirve para compartir y para casar enlaces. */
+    val webUrl: String? = null,
+    /** `subType.id` del medio; `130734` identifica una película. */
+    val mediaSubtypeId: String? = null,
+    /** Tipo del programa padre, según `programInfo`; no se deduce del título. */
+    val programTypeId: String? = null,
+    val programType: String? = null,
+)
+
+/**
+ * Lo que el feed de directos sabe de la emisión: si está en el aire, cuándo
+ * empieza, cuánto dura y el logo del canal. Las horas del feed son de Madrid.
+ */
+data class LiveInfo(
+    val isOnAir: Boolean,
+    val startsAtMillis: Long?,
+    val durationMinutes: Int?,
+    /** Progreso que envía el feed; la UI lo recalcula con el reloj si conoce inicio y duración. */
+    val progressPercent: Int?,
+    val channelLogoUrl: String?,
+    val category: String?,
+) {
+    fun progressAt(nowMillis: Long): Float? {
+        val start = startsAtMillis
+        val minutes = durationMinutes
+        if (start != null && minutes != null && minutes > 0) {
+            return ((nowMillis - start).toFloat() / (minutes * 60_000L)).coerceIn(0f, 1f)
+        }
+        return progressPercent?.let { (it / 100f).coerceIn(0f, 1f) }
+    }
+
+    /** Programado y aún no empezado según el reloj. */
+    fun isUpcomingAt(nowMillis: Long): Boolean =
+        !isOnAir && startsAtMillis != null && startsAtMillis > nowMillis
+}
+
+data class CatalogModule(
+    val title: String,
+    val items: List<CatalogItem>,
+)
+
+data class CatalogPage(
+    val items: List<CatalogItem>,
+    val page: Int,
+    val totalPages: Int,
+) {
+    val hasMore: Boolean get() = page < totalPages
+}
+
+/** De la ficha de un programa solo importa lo que decide en qué orden se listan sus vídeos. */
+data class ProgramDetail(
+    val id: String,
+    val title: String,
+    /** `programTypeId`/`programTypeID` del feed ("136519" = Series Prime Time...). */
+    val programTypeId: String? = null,
+    /** `outOfEmission == false`: sigue publicando episodios. */
+    val inEmission: Boolean = true,
+    /** `isComplete`: la serie está completa en el catálogo. */
+    val isComplete: Boolean = false,
+)
+
+data class CatalogLoad<T>(
+    val value: T,
+    val isStale: Boolean,
+)
+
+data class SearchResults(
+    val programs: List<CatalogItem>,
+    val videos: List<CatalogItem>,
+    /** Paginación de los vídeos: la página cargada, el total y el `query` relativo para pedir más. */
+    val videosPage: Int = 1,
+    val videosTotalPages: Int = 1,
+    val videosQuery: String? = null,
+) {
+    val isEmpty: Boolean get() = programs.isEmpty() && videos.isEmpty()
+    val hasMoreVideos: Boolean get() = videosQuery != null && videosPage < videosTotalPages
+}
+
