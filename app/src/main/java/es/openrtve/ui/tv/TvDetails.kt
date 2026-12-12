@@ -1,5 +1,7 @@
 package es.openrtve.ui.tv
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
